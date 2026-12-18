@@ -6,6 +6,8 @@ Read both design files first. Its sample values (YOLOv8, cuda:0, 42 ms, 28 fps, 
 
 ## U1. Shell: header and three workspaces
 
+**Product name: Mappa AI** (founder decision, 18 Dec 2026). Use it in the header wordmark, the browser tab title (`Mappa AI · Live Capture` etc.) and the landing page wordmark.
+
 The design splits the command centre into three workspaces with a pill nav. Do the same with nested routes so the map is no longer below the fold:
 
 | Nav tab | Route | Contents |
@@ -59,7 +61,7 @@ Grid: 8 columns left, 4 right, as in the design. It shows **one observation** th
 - A rejected observation shows every lens dimmed with "Rejected by reviewer: lenses shown for the record only."
 
 **Ask Mappa card** (right column):
-- Title "Ask Mappa"; caption "Answers built only from this session's stored records." **No "AI" in the name and no `POST /api/ask` chip**: Ask Mappa is rule-based (CORE §3), so calling it AI would overstate it.
+- Title "Ask Mappa AI" (founder decision, 18 Dec 2026: the product name is **Mappa AI**). Because the answers are rule-based (CORE §3), the caption must say how they are made: "Answers are built by rules from this session's stored records. No language model." No `POST /api/ask` chip.
 - Input with a search icon, pill-shaped, empty with placeholder "Ask about this observation or session"; `Ask` primary button. The existing suggested-question chips stay, above the input.
 - Sends the selected observation id as `selectedObservationId` and the active domain as `domainPackId` (existing API).
 - Answer block (no card inside the card: use a `line` divider above it): mono intent chip `Intent: <intent>` and `Pack: <domain>`; the `answer` text; citation chips for every id in `observationIds` (each a link to `/command/map?obs=<id>`) and `inferenceIds` (plain); a "Limitations" list from `limitations`, with an info icon in navy (no warning colour). Never an answer without its citations when the API gave some.
@@ -86,7 +88,7 @@ Grid: 8 columns left, 4 right, as in the design. It shows **one observation** th
 8. Capture Session card: shows `No GPS fix` without telemetry, formatted lat/lon with it, no battery text ever; `End session` calls stop.
 9. Domain select and lens tabs share one active domain.
 10. Lenses page: four cards rendered from four domain-view responses (fake data source); the active domain's card is the hero; clicking another card changes the active domain everywhere; card text equals the API's `workflowItem`/`relevance`/`workflowActions`; limits disclosure shows `canConclude`/`cannotConclude`/`requiredInputs`.
-11. Lenses honesty: outside the "can't conclude" lists (where packs legitimately name limits such as "Severity" or "Dispatch decisions"), the rendered page never contains `Risk Index`, `risk score`, `SLA`, `Priority P`, `Severity:`, `Alert: Active`, `cm depth`, `/api/`; Ask's title is not `Ask Mappa AI`; a rejected observation dims all lenses with the record-only note.
+11. Lenses honesty: outside the "can't conclude" lists (where packs legitimately name limits such as "Severity" or "Dispatch decisions"), the rendered page never contains `Risk Index`, `risk score`, `SLA`, `Priority P`, `Severity:`, `Alert: Active`, `cm depth`, `/api/`; Ask's caption says the answers are rule-based; a rejected observation dims all lenses with the record-only note.
 12. Ask card: sends `selectedObservationId` and `domainPackId`; renders intent, answer, observation citation links and limitations; an error shows the reason.
 13. `/command/lenses` with no observations shows the empty state; with no `obs` it picks the most recent.
 14. No external URLs: a test that scans built `dist/` (or the source) for `fonts.googleapis`, `cdn.tailwindcss`, `googleusercontent` fails if any is present.
