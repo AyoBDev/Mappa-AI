@@ -114,3 +114,9 @@ One entry per decision: date, block, what, why.
 5. **Ask Mappa.** Questions that mention people or vehicles get a presence-only answer ("detected as present"), with no counts of people, no identity and no plates. In the general category answer all road-user classes group under "people and vehicles".
 6. **Blur is built but not yet used.** `privacy.blur_regions` (10 % padding, Gaussian radius 12 px at the 640 px working size, input never modified). Block F must call it before writing evidence (note added to `blocks/F-capture.md`).
 7. **Pack JSON was rewritten by a script**, which expanded some compact one-line prompts onto several lines. Content is unchanged apart from version 1.2.0, the six road-user `relevance` keys and the new `cannotConclude` items.
+
+## 2026-12-18 Block F step 1: founder decisions from the E2 notes
+- **Merged spans:** a span matching several different prompts is `unmapped`, labelled `mixed: <span> (unclassified)`. Reason: choosing the first prompt (a pothole for "pothole standing water drainage channel") is a claim the model did not make.
+- **Sampler catch-up:** next frame as soon as the previous result returns, minimum 1000 ms between sends, one in flight. Reason: the AI view lagged 1.3 to 3 s with the fixed tick.
+- **Viewer layout:** stays for Block G.
+- **Drawer test flake:** the full vitest suite was run 3 times, 491 passing each time, so no change was needed.

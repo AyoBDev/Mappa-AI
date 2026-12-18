@@ -12,7 +12,7 @@ export interface SampledResult extends EncodedFrame {
   frameTimestamp: string;
 }
 
-export type SkipReason = "in_flight" | "busy" | "no_frame";
+export type SkipReason = "busy" | "no_frame";
 
 export type FrameElement = HTMLVideoElement | HTMLCanvasElement;
 
@@ -60,21 +60,25 @@ export async function encodeFrameAsJpeg(element: FrameElement, maxSidePx: number
 }
 
 /**
- * Sends one frame at a time to the model. If the last request has not come back, the tick is
- * skipped (stale frames are dropped, never queued).
+ * Sends one frame at a time. The next frame goes out as soon as the previous result returns, but
+ * never sooner than `intervalMs` after the previous send, so a slow model is followed closely and
+ * a fast one is not hammered. There is never more than one request in flight.
  */
 export function createFrameSampler(options: FrameSamplerOptions): FrameSampler {
   const encodeFrame = options.encodeFrame ?? encodeFrameAsJpeg;
-  let timer: ReturnType<typeof setInterval> | undefined;
+  let timer: ReturnType<typeof setTimeout> | undefined;
   let running = false;
-  let requestInFlight = false;
+  let lastSendAt = 0;
+
+  function scheduleNext() {
+    if (!running) return;
+    clearTimeout(timer);
+    const waitMs = Math.max(0, lastSendAt + options.intervalMs - Date.now());
+    timer = setTimeout(() => void sampleOnce(), waitMs);
+  }
 
   async function sampleOnce() {
-    if (requestInFlight) {
-      options.onSkip("in_flight");
-      return;
-    }
-    requestInFlight = true;
+    lastSendAt = Date.now();
     try {
       const element = options.getFrameElement();
       const encoded = element ? await encodeFrame(element, options.maxSidePx) : null;
@@ -90,7 +94,7 @@ export function createFrameSampler(options: FrameSamplerOptions): FrameSampler {
     } catch (error) {
       if (running) options.onError(error);
     } finally {
-      requestInFlight = false;
+      scheduleNext();
     }
   }
 
@@ -98,11 +102,12 @@ export function createFrameSampler(options: FrameSamplerOptions): FrameSampler {
     start() {
       if (running) return;
       running = true;
-      timer = setInterval(() => void sampleOnce(), options.intervalMs);
+      lastSendAt = Date.now();
+      scheduleNext();
     },
     stop() {
       running = false;
-      clearInterval(timer);
+      clearTimeout(timer);
       timer = undefined;
     },
   };

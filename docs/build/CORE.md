@@ -96,7 +96,7 @@ Every block except 0 (downloads) and A (throwaway spikes) is built test-first. E
 
 - FastAPI binds to `127.0.0.1`; the phone reaches it only through the Vite proxy.
 - Video never passes through FastAPI (except the frame-relay fallback).
-- Frame sampling uses backpressure: if the previous inference has not returned, skip the tick. That is the "drop stale frames" rule.
+- Frame sampling uses backpressure with catch-up: one request in flight; the next frame is sent as soon as the previous result returns, but never sooner than 1000 ms after the previous send. Stale frames are never queued.
 
 ## 4. Tech choices
 

@@ -17,7 +17,7 @@ The agent updates this file at the end of every block. Keep it short: it is read
 | D Pairing + video | done with gaps | 2026-12-18 | 72 new pytest, 185 new vitest / pytest 285 passing, vitest 348 passing | Manual check done on the ROUTER, not the hotspot. Gaps: see Session log. |
 | E Live AI | done with gaps | 2026-12-18 | 7 new vitest files (about 91 tests) / pytest 290 passing, vitest 457 passing | Manual checks were done in E2 (router). No `public/demo/photos/`, so thresholds were not re-checked. |
 | E2 Fixes + road users | done with gaps | 2026-12-18 | pytest +126 (290 to 416), vitest +32 (457 to 489) / 416 and 489 passing | All three parts and manual checks done on the router. Gaps: AI view lags 1.3 to 3 s; viewer layout not redone; benchmark on fallback photos. See Session log. |
-| F Capture | not started | |  | |
+| F Capture | in progress | |  | |
 | G Fallbacks + polish | not started | |  | |
 | H Rehearsal + recording | not started | |  | |
 | I Showcase + submit | not started | |  | |
@@ -36,6 +36,9 @@ Block F (`docs/build/blocks/F-capture.md`). Read the "From E2" note at its top f
 - `transformers` version: **5.27.1** (pinned), `torch` **2.16.0** (pinned), MPS available. Post-process box threshold argument is **`threshold`** (not `box_threshold`); `text_threshold` is unchanged.
 - Grounding DINO returns matched text spans (`road`, `water`, sometimes empty), not prompt phrases. Span mapping (`server/app/vision/labels.py`, pack v1.1.0): blank dropped; exact phrase match; else the first prompt (pack order) whose `matchTerms` appear in the span; anything else is `unmapped` with label `<span> (unclassified)`. A bare `road` is never upgraded to a damage class.
 - Reviewer routes (all except `/api/health` and `/api/domain-packs*`) return 403 unless the right-most `X-Forwarded-For` (else the socket peer) is loopback. Hackathon-grade, not real auth; say so in the README (Block I).
+- Span mapping change (founder decision, 18 Dec 2026, F step 1): a span matching the matchTerms of two or more DIFFERENT prompts is `unmapped` with label `mixed: <span> (unclassified)`; it no longer takes the first match. An exact phrase match still wins. Changed deliberately: the "several matching prompts take the first" test and the pack-vs-road-user tie test.
+- Sampler (founder decision, 18 Dec 2026, NOT a weakened test): the fixed 1 s tick rule ("skip a tick while in flight") was replaced by catch-up: next send as soon as the previous result returns, never sooner than 1000 ms after the previous send, one in flight. The old test was rewritten to this rule with three new tests (slow 1300 ms, fast 300 ms, never two in flight).
+- Viewer layout (founder supplied design, bigger landscape video) stays for Block G, not done in F.
 - `create_app(settings, clock=None, vision_adapter=None)`; `Settings.seed_on_startup` (default True) is False in tests. Uvicorn entry is `app.main:app` (built lazily via module `__getattr__`).
 
 ## Founder tasks outstanding

@@ -80,19 +80,44 @@ describe("createFrameSampler", () => {
     expect(inference.infer).not.toHaveBeenCalled();
   });
 
-  it("skips a tick while a request is in flight, and never queues it", async () => {
-    const { sampler, options, inference } = setup();
+  // Founder decision (18 Dec 2026), replacing the old fixed-interval rule ("skip a tick while one
+  // is in flight"): send the next frame as soon as the previous result returns, but never sooner
+  // than one interval after the previous send, and never with two requests in flight.
+  it("never has two requests in flight", async () => {
+    const { sampler, inference } = setup();
     sampler.start();
 
-    await vi.advanceTimersByTimeAsync(INTERVAL_MS);
-    await vi.advanceTimersByTimeAsync(INTERVAL_MS * 2);
+    await vi.advanceTimersByTimeAsync(INTERVAL_MS * 10);
 
     expect(inference.infer).toHaveBeenCalledTimes(1);
-    expect(options.onSkip).toHaveBeenCalledTimes(2);
-    expect(options.onSkip).toHaveBeenCalledWith("in_flight");
+    sampler.stop();
+  });
+
+  it("sends the next frame the moment a slow result returns", async () => {
+    const { sampler, inference } = setup();
+    sampler.start();
+    await vi.advanceTimersByTimeAsync(INTERVAL_MS); // first send
+    await vi.advanceTimersByTimeAsync(1300); // slow response, longer than the interval
+
+    await inference.finish();
+
+    expect(inference.infer).toHaveBeenCalledTimes(2);
+    sampler.stop();
+  });
+
+  it("waits until one interval after the previous send when the result comes back fast", async () => {
+    const { sampler, inference } = setup();
+    sampler.start();
+    await vi.advanceTimersByTimeAsync(INTERVAL_MS); // first send
+    await vi.advanceTimersByTimeAsync(300); // fast response
 
     await inference.finish();
     expect(inference.infer).toHaveBeenCalledTimes(1);
+
+    await vi.advanceTimersByTimeAsync(INTERVAL_MS - 300 - 1);
+    expect(inference.infer).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(inference.infer).toHaveBeenCalledTimes(2);
     sampler.stop();
   });
 
