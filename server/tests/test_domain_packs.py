@@ -12,6 +12,19 @@ REQUIRED_CANNOT_CONCLUDE = {
 }
 
 
+@pytest.mark.parametrize("pack_id", PACK_IDS)
+def test_every_prompt_has_lowercase_match_terms(pack_id: str) -> None:
+    for prompt in load_packs()[pack_id].prompts:
+        assert prompt.match_terms, prompt.phrase
+        for term in prompt.match_terms:
+            assert term.strip() and term == term.lower(), (prompt.phrase, term)
+
+
+@pytest.mark.parametrize("pack_id", PACK_IDS)
+def test_pack_version_is_1_1_0(pack_id: str) -> None:
+    assert load_packs()[pack_id].version == "1.1.0"
+
+
 def test_all_four_packs_load() -> None:
     assert sorted(load_packs()) == sorted(PACK_IDS)
 

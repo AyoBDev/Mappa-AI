@@ -20,7 +20,7 @@ from app.schemas import (
     InferenceStatus,
 )
 from app.vision.adapter import RawDetection, VisionAdapter
-from app.vision.labels import is_blank, match_prompt
+from app.vision.labels import is_blank, match_prompt, unclassified_label
 
 logger = logging.getLogger("mappa.vision")
 
@@ -57,7 +57,7 @@ def to_detections(raw_detections: list[RawDetection], pack: DomainPack) -> list[
         detections.append(
             Detection(
                 detection_id=str(uuid.uuid4()),
-                label=prompt.label if prompt else raw.phrase.strip(),
+                label=prompt.label if prompt else unclassified_label(raw.phrase),
                 class_key=prompt.class_key if prompt else UNMAPPED_CLASS_KEY,
                 score=raw.score,
                 bbox=clamp_box(raw),

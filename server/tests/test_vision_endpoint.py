@@ -30,7 +30,7 @@ def test_response_validates_against_inference_result(client: TestClient, fake_ad
     assert result.model.name == "fake-detector"
     assert result.compute_device == "cpu"
     assert result.prompt_set_id == "government"
-    assert result.prompt_set_version == "1.0.0"
+    assert result.prompt_set_version == "1.1.0"
     assert result.inference_ms >= 0
     assert [d.score for d in result.detections] == [0.61, 0.4]
     assert all(d.limitations == [LIMITATION] for d in result.detections)

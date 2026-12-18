@@ -33,7 +33,7 @@ Block C (`docs/build/blocks/C-command-ui.md`). Blocks A and B are done with gaps
 - Transport: **WebRTC** (local, `iceServers: []`); frame relay stays the fallback
 - Phone / browser / hotspot tested: Samsung Galaxy S20 FE 5G, Android 13, Chrome, on a **router** (192.168.0.x), NOT the demo hotspot. Re-test on the real hotspot in Block H.
 - `transformers` version: **5.27.1** (pinned), `torch` **2.16.0** (pinned), MPS available. Post-process box threshold argument is **`threshold`** (not `box_threshold`); `text_threshold` is unchanged.
-- Grounding DINO returns matched text spans (`road`, `water`, sometimes empty), not prompt phrases. Span mapping is done in Block B (`server/app/vision/labels.py`): exact match, then most shared words / contains, ties to the first prompt in pack order, blank dropped, else `unmapped`.
+- Grounding DINO returns matched text spans (`road`, `water`, sometimes empty), not prompt phrases. Span mapping (`server/app/vision/labels.py`, pack v1.1.0): blank dropped; exact phrase match; else the first prompt (pack order) whose `matchTerms` appear in the span; anything else is `unmapped` with label `<span> (unclassified)`. A bare `road` is never upgraded to a damage class.
 - Reviewer routes (all except `/api/health` and `/api/domain-packs*`) return 403 unless the right-most `X-Forwarded-For` (else the socket peer) is loopback. Hackathon-grade, not real auth; say so in the README (Block I).
 - `create_app(settings, clock=None, vision_adapter=None)`; `Settings.seed_on_startup` (default True) is False in tests. Uvicorn entry is `app.main:app` (built lazily via module `__getattr__`).
 
@@ -69,7 +69,6 @@ Block C (`docs/build/blocks/C-command-ui.md`). Blocks A and B are done with gaps
 - Grounding DINO tiny was already fully cached and loads offline.
 
 ## Notes for later blocks
-- Block E (important): on real photos Grounding DINO often returns the span `road` with a near full-frame box (width about 0.99, score 0.36 to 0.64). Under the mapping rules it becomes `possible road crack` (the only government prompt containing "road"), which overstates what the model saw. Decide in Block E whether to hide, relabel or down-weight whole-frame `road` boxes. Not changed in B because the rules say to map by containment.
 - Block E: `POST /api/vision/infer-frame` returns 503 `model_loading` while loading, 429 `busy` when a frame is in flight (treat as a skipped tick), 404 unknown pack, 400 `invalid_image`. A model failure is a normal 200 with `status: error` and no boxes. Re-check thresholds on the real demo photos (A1 and B used fallback photos from ~/Downloads).
 - Block F: create-from-capture (`POST /api/observations`) is not built. Reuse `evidence_files.safe_evidence_path`; `demo_reset.py` already deletes evidence rows and files.
 - Block D: the `capture_sessions` table exists and demo reset ends or deletes sessions, but no session or pairing routes exist yet. Use `security.hash_secret / new_token / new_pairing_code`.

@@ -1,14 +1,14 @@
 {
   "id": "government",
   "name": "Government / Infrastructure",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "prompts": [
-    { "phrase": "pothole", "classKey": "road_surface_damage_candidate", "label": "possible pothole" },
-    { "phrase": "cracked road", "classKey": "road_surface_damage_candidate", "label": "possible road crack" },
-    { "phrase": "standing water", "classKey": "standing_water_candidate", "label": "possible standing water" },
-    { "phrase": "drainage channel", "classKey": "drainage_candidate", "label": "drainage channel candidate" },
-    { "phrase": "street light", "classKey": "streetlight_candidate", "label": "streetlight candidate" },
-    { "phrase": "traffic sign", "classKey": "traffic_sign_candidate", "label": "traffic sign candidate" }
+    { "phrase": "pothole", "classKey": "road_surface_damage_candidate", "label": "possible pothole", "matchTerms": ["pothole"] },
+    { "phrase": "cracked road", "classKey": "road_surface_damage_candidate", "label": "possible road crack", "matchTerms": ["crack"] },
+    { "phrase": "standing water", "classKey": "standing_water_candidate", "label": "possible standing water", "matchTerms": ["standing", "puddle"] },
+    { "phrase": "drainage channel", "classKey": "drainage_candidate", "label": "drainage channel candidate", "matchTerms": ["drain"] },
+    { "phrase": "street light", "classKey": "streetlight_candidate", "label": "streetlight candidate", "matchTerms": ["street light", "streetlight", "lamp"] },
+    { "phrase": "traffic sign", "classKey": "traffic_sign_candidate", "label": "traffic sign candidate", "matchTerms": ["sign"] }
   ],
   "relevance": {
     "road_surface_damage_candidate": "Possible input to a road inspection queue.",

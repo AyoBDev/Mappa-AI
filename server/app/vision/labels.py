@@ -1,20 +1,20 @@
 """Map the text span a detector returned back to the pack prompt it came from.
 
 Grounding DINO returns the matched span ("road", "water", sometimes ""), not the full prompt
-phrase. Rules, in order:
+phrase. A bare noun must never be upgraded to a damage or condition class (CORE section 2,
+rule 1), so a span maps to a prompt only on strong evidence. Rules, in order:
 1. Empty or whitespace-only spans are dropped (the caller skips them).
 2. An exact (case-insensitive) match with a prompt phrase wins.
-3. Otherwise the prompt sharing the most whole words with the span wins; a span that is only
-   part of a word (at least MIN_SUBSTRING_CHARS long) still matches a phrase containing it.
-4. Ties go to the prompt that comes first in pack order.
-5. No match: the caller uses classKey "unmapped".
+3. Otherwise the first prompt in pack order whose matchTerms include a term that appears in the
+   span (case-insensitive substring) wins.
+4. No match: the caller uses classKey "unmapped" and the label "<raw span> (unclassified)".
 """
 
 from __future__ import annotations
 
 from app.schemas import PromptSpec
 
-MIN_SUBSTRING_CHARS = 3
+UNCLASSIFIED_SUFFIX = " (unclassified)"
 
 
 def normalise(text: str) -> str:
@@ -25,11 +25,12 @@ def is_blank(span: str) -> bool:
     return not span.strip()
 
 
-def _match_score(span: str, phrase: str) -> tuple[int, int]:
-    """(shared whole words, 1 if the phrase contains the span as text else 0)."""
-    shared_words = len(set(span.split()) & set(phrase.split()))
-    contains = int(len(span) >= MIN_SUBSTRING_CHARS and span in phrase)
-    return shared_words, contains
+def unclassified_label(span: str) -> str:
+    return span.strip() + UNCLASSIFIED_SUFFIX
+
+
+def _contains_a_match_term(span: str, prompt: PromptSpec) -> bool:
+    return any(normalise(term) in span for term in prompt.match_terms if term.strip())
 
 
 def match_prompt(span: str, prompts: list[PromptSpec]) -> PromptSpec | None:
@@ -40,10 +41,7 @@ def match_prompt(span: str, prompts: list[PromptSpec]) -> PromptSpec | None:
     for prompt in prompts:
         if normalise(prompt.phrase) == cleaned:
             return prompt
-    best: PromptSpec | None = None
-    best_score = (0, 0)
     for prompt in prompts:
-        score = _match_score(cleaned, normalise(prompt.phrase))
-        if score > best_score:  # strict: the first prompt wins ties
-            best, best_score = prompt, score
-    return best
+        if _contains_a_match_term(cleaned, prompt):
+            return prompt
+    return None

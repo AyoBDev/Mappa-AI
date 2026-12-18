@@ -41,3 +41,10 @@ One entry per decision: date, block, what, why.
 11. **Offline model loading.** The caller sets `HF_HUB_OFFLINE=1`; the real-model test and the manual curl ran with it set. `pythonpath = ["."]` was added to the pytest config so tests can import `app`.
 12. **Explicit threshold arguments.** Grounding DINO is called with `threshold=` and `text_threshold=` and reads `text_labels`, as Block A found.
 
+
+## 18 Dec 2026, Block B fix: label mapping needs match terms
+
+1. **Problem.** A partial span was mapped to any prompt whose phrase contained it, so a bare `road` became `possible road crack`. That overstates what the model saw (CORE section 2, rule 1).
+2. **Rule now (supersedes Block B decision 1 and 2).** Every prompt has a `matchTerms` list. A span maps to a prompt only if it equals the phrase (exact match wins) or contains one of that prompt's match terms (case-insensitive substring); several matches take the first prompt in pack order. Anything else is `classKey: unmapped` with the label `<raw span> (unclassified)`, shown but never upgraded. Blank spans are still dropped.
+3. **Terms.** Government: pothole, crack, standing/puddle, drain, street light/streetlight/lamp, sign. Insurance: building, entrance, fence, roof, standing/puddle, damaged wall/cracked wall/broken wall. Telecom: pole, cabinet, antenna, cable, street light/streetlight/lamp, building. Emergency: standing/puddle, fallen tree, smoke, blocked, debris/rubble, damaged road/road damage. Terms are lowercase (a test checks this).
+4. **Side effects.** All four packs are version 1.1.0, and `promptSetVersion` on new inferences is `1.1.0`. `GET /api/domain-packs/{id}` now includes `matchTerms` on each prompt. Block E no longer needs to decide what to do with a whole-frame `road` box: it shows as `road (unclassified)`. Block E may still choose to hide whole-frame boxes for clarity.

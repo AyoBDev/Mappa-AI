@@ -1,14 +1,14 @@
 {
   "id": "emergency",
   "name": "Emergency / Situational awareness",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "prompts": [
-    { "phrase": "standing water", "classKey": "standing_water_candidate", "label": "possible standing water" },
-    { "phrase": "fallen tree", "classKey": "fallen_tree_candidate", "label": "possible fallen tree" },
-    { "phrase": "smoke", "classKey": "smoke_candidate", "label": "possible smoke" },
-    { "phrase": "blocked road", "classKey": "blocked_road_candidate", "label": "possible blocked road" },
-    { "phrase": "debris", "classKey": "debris_candidate", "label": "possible debris" },
-    { "phrase": "damaged road", "classKey": "road_surface_damage_candidate", "label": "possible road damage" }
+    { "phrase": "standing water", "classKey": "standing_water_candidate", "label": "possible standing water", "matchTerms": ["standing", "puddle"] },
+    { "phrase": "fallen tree", "classKey": "fallen_tree_candidate", "label": "possible fallen tree", "matchTerms": ["fallen tree"] },
+    { "phrase": "smoke", "classKey": "smoke_candidate", "label": "possible smoke", "matchTerms": ["smoke"] },
+    { "phrase": "blocked road", "classKey": "blocked_road_candidate", "label": "possible blocked road", "matchTerms": ["blocked"] },
+    { "phrase": "debris", "classKey": "debris_candidate", "label": "possible debris", "matchTerms": ["debris", "rubble"] },
+    { "phrase": "damaged road", "classKey": "road_surface_damage_candidate", "label": "possible road damage", "matchTerms": ["damaged road", "road damage"] }
   ],
   "relevance": {
     "standing_water_candidate": "A situational-awareness note for a human operator to verify. Not an incident.",

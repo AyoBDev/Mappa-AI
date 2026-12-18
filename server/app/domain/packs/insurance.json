@@ -1,14 +1,14 @@
 {
   "id": "insurance",
   "name": "Insurance / Property",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "prompts": [
-    { "phrase": "building", "classKey": "building_candidate", "label": "building candidate" },
-    { "phrase": "building entrance", "classKey": "building_entrance_candidate", "label": "building entrance candidate" },
-    { "phrase": "fence", "classKey": "fence_candidate", "label": "fence candidate" },
-    { "phrase": "roof", "classKey": "roof_candidate", "label": "roof candidate" },
-    { "phrase": "standing water", "classKey": "standing_water_candidate", "label": "possible standing water" },
-    { "phrase": "damaged wall", "classKey": "damaged_wall_candidate", "label": "possible damaged wall" }
+    { "phrase": "building", "classKey": "building_candidate", "label": "building candidate", "matchTerms": ["building"] },
+    { "phrase": "building entrance", "classKey": "building_entrance_candidate", "label": "building entrance candidate", "matchTerms": ["entrance"] },
+    { "phrase": "fence", "classKey": "fence_candidate", "label": "fence candidate", "matchTerms": ["fence"] },
+    { "phrase": "roof", "classKey": "roof_candidate", "label": "roof candidate", "matchTerms": ["roof"] },
+    { "phrase": "standing water", "classKey": "standing_water_candidate", "label": "possible standing water", "matchTerms": ["standing", "puddle"] },
+    { "phrase": "damaged wall", "classKey": "damaged_wall_candidate", "label": "possible damaged wall", "matchTerms": ["damaged wall", "cracked wall", "broken wall"] }
   ],
   "relevance": {
     "standing_water_candidate": "Visual context near a property that a surveyor may want to check. Not a flood assessment.",

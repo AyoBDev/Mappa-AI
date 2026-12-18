@@ -25,6 +25,7 @@ class PromptSpec(CamelModel):
     phrase: str
     class_key: str
     label: str
+    match_terms: list[str] = []
 
 
 class DomainPack(CamelModel):

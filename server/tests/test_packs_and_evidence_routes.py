@@ -16,6 +16,7 @@ def test_get_full_domain_pack_uses_camel_case(client: TestClient) -> None:
     assert body["id"] == "telecom"
     assert body["prompts"][0] == {
         "phrase": "utility pole", "classKey": "utility_pole_candidate", "label": "utility pole candidate",
+        "matchTerms": ["pole"],
     }
     assert "Signal strength" in body["cannotConclude"]
     assert "workflowActions" in body
