@@ -19,13 +19,14 @@ The agent updates this file at the end of every block. Keep it short: it is read
 | E2 Fixes + road users | done with gaps | 2026-12-18 | pytest +126 (290 to 416), vitest +32 (457 to 489) / 416 and 489 passing | All three parts and manual checks done on the router. Gaps: AI view lags 1.3 to 3 s; viewer layout not redone; benchmark on fallback photos. See Session log. |
 | F Capture | built, manual check pending | 2026-12-18 | pytest +34 (416 to 450 incl. step 1), vitest +39 (489 to 530) / 450 and 530 passing | Backend, UI and tests done; the manual check with the founder is the open exit check. |
 | G Fallbacks + polish | done with gaps | 2026-12-18 | pytest +11 (450 to 461), vitest +82 (530 to 612) / 461 and 612 passing | Clip source, pre-flight page, viewer layout, docs done. Gaps: frame relay skipped; no real clip so the clip was only unit tested; layout seen at 1280 and 1440 but with no live video; README not followed on a fresh terminal. |
+| U Command UI (founder design) | not started | |  | Added 18 Dec. Design reference: docs/design/live-capture.html |
 | H Rehearsal + recording | not started | |  | |
 | I Showcase + submit | not started | |  | |
 
 Statuses: `not started` · `in progress` · `done` · `done with gaps` (list them) · `skipped` (say why).
 
 ## Next
-Block H (`docs/build/blocks/H-rehearsal-recording.md`). Needs the founder: a real clip, the hotspot, and the manual checks in MANUAL-CHECKS.md.
+Block U (`docs/build/blocks/U-ui-live-capture.md`): the command UI from the founder's design. Then Block H (`docs/build/blocks/H-rehearsal-recording.md`), which needs the founder: a real clip, the hotspot, and the manual checks in MANUAL-CHECKS.md.
 
 ## Key decisions (one line each; details in DECISIONS.md)
 - Model: **`IDEA-Research/grounding-dino-tiny` on mps** (OWL-ViT not needed)

@@ -226,6 +226,7 @@ App screens use the brand "UI cutout" pattern: mist ground, white `Card`s, one l
 - `CONNECTING` / `RECONNECTING`: white pill, navy text, dashed navy border.
 - `STREAM OFFLINE` / `AI VISION OFFLINE` / `INFERENCE ERROR` / `AI VISION NOT CONFIGURED`: navy pill, paper text.
 - `DEMO / SYNTHETIC`, `DEMO FALLBACK: FRAME RELAY`, `PRERECORDED DEMO CLIP`, `MANUAL LOCATION`, `RECORDED SESSION · NOT LIVE`: navy sticker-style tag with crosshatch.
+- Save success/failure banners and the End session button may use the founder design's `success`/`error` (and `-soft`) colours (founder decision, 18 Dec 2026, Block U). Nothing else uses them.
 - Detection boxes: 3 px lime stroke + 1 px navy outer stroke; label chip navy with lime text (`pothole · 0.42`).
 - Map: mist/line/slate basemap tones, lime observation pins only. Icons: 2 px navy line icons. No emoji.
 
@@ -265,6 +266,7 @@ CERT_DIR=certs
 | E2 | `blocks/E2-fixes-road-users.md` | no | 12–13 |
 | F | `blocks/F-capture.md` | no | 13–14.5 |
 | G | `blocks/G-fallbacks-polish.md` | no | 13.5–15 |
+| U | `blocks/U-ui-live-capture.md` | no | founder-added UI pass from `docs/design/live-capture.html` |
 | H | `blocks/H-rehearsal-recording.md` | no | 15–16.5 |
 | I | `blocks/I-showcase-submit.md` | yes | 16.5–18 |
 
