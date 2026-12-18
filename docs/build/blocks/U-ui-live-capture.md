@@ -1,8 +1,8 @@
 # Block U: Command UI from the founder's design
 
-About 2 hours. Runs after G and before H. Restyles the command centre to the founder's design in `docs/design/live-capture.html` (supplied 18 Dec 2026). **This is a UI block: no backend changes, no new API, no new behaviour beyond what is listed.** Every existing test of behaviour must still pass. Where a test asserted layout or wording that this block changes on purpose, update it and log why in PROGRESS.md.
+About 2 hours. Runs after G and before H. Restyles the command centre to the founder's designs in `docs/design/live-capture.html` and `docs/design/domain-lenses.html` (supplied 18 Dec 2026). **This is a UI block: no backend changes, no new API, no new behaviour beyond what is listed.** Every existing test of behaviour must still pass. Where a test asserted layout or wording that this block changes on purpose, update it and log why in PROGRESS.md.
 
-Read the design file first. Its sample values (YOLOv8, cuda:0, 42 ms, 28 fps, MAP-492, Field Pixel 8, Lagos coordinates, "Ahmadu Bello Way", OBS-1043, battery) are placeholders. **Never copy a sample value. Every number on screen comes from the app's real state, or shows "—".**
+Read both design files first. Its sample values (YOLOv8, cuda:0, 42 ms, 28 fps, MAP-492, Field Pixel 8, Lagos coordinates, "Ahmadu Bello Way", OBS-1043, battery) are placeholders. **Never copy a sample value. Every number on screen comes from the app's real state, or shows "—".**
 
 ## U1. Shell: header and three workspaces
 
@@ -12,7 +12,7 @@ The design splits the command centre into three workspaces with a pill nav. Do t
 |---|---|---|
 | Live Capture | `/command` | U2 (this design) |
 | Map & Review | `/command/map` | existing map + observation list + drawer, map tall (fills the viewport below the header) |
-| Domain Lenses & Ask AI | `/command/lenses` | existing domain tabs + lens panel for the selected observation + Ask Mappa |
+| Domain Lenses & Ask AI | `/command/lenses` | U4 (domain-lenses design) |
 
 - The phone connection, live vision and active domain must **survive switching tabs** (they live in the shell, not in a tab). Switching to Map & Review mid-stream must not drop the video.
 - Header (white card, `rounded-card`, border `line`): logo tile (navy square, lime radar icon) + "Mappa AI"; the pill nav; on the right a mono health chip and a "Reset demo" secondary button that links to `/demo` (reset itself keeps its typed confirmation there).
@@ -42,6 +42,29 @@ Grid: 8 columns left, 4 right, as in the design.
 - **Save Observation card:** replaces the capture dialog with this inline card. Badge shows the selected detection (`possible pothole · 0.43`) or `Whole frame`. Field note (optional, empty, placeholder "What did you see?"), Manual lat/lon (shown only when there is no GPS fix within 30 s; prefilled empty), frame timestamp, `Save observation` primary button. Same request and validation as the existing capture flow; reuse `useCaptureObservation`. Disabled with the reason shown when there is no analysed frame.
 - Success: success-soft banner `Saved D-00X · Needs review` + `Open in map`. Failure: error-soft banner with the server's reason; the form keeps its values.
 
+## U4. Domain Lenses & Ask AI (`/command/lenses`)
+
+Grid: 8 columns left, 4 right, as in the design. It shows **one observation** through all four lenses at once: `/command/lenses?obs=<id>`; with no `obs`, the most recent observation, and an observation picker (select) above the banner. No observations → an empty state linking to Live Capture.
+
+**Honesty first.** The design's lens texts would break CORE §2 rule 10 and rule 1: "Priority P1", "SLA 48 hrs", ">15 cm depth", "Risk Index 7.8 / 10", "flood score", "1.4 m from fiber corridor", "Metro Ring B", "Severity", "Alert: Active", "recommend cone perimeter". **None of these may appear.** Every lens card is filled only from that domain's `GET /api/observations/{id}/domain-view` response (the existing endpoint; fetch all four).
+
+**Observation banner** (white card): evidence thumbnail with a lime chip `<label> · <score>` (the app's honest label, never a class key); mono line `D-001 · inference <short id>` (real ids, or omit the inference id if there is none); review status chip using the real state: `Needs review` (mist), `Confirmed` (success-soft), `Rejected` (error-soft), `Needs follow-up` (warning-soft); `DEMO / SYNTHETIC` and `MANUAL LOCATION` tags where they apply. Title "Same evidence, four lenses". Sub-line: "Each lens reads the same stored observation. Nothing here changes it." Do not show the raw API path to the audience.
+
+**Four lens cards** (2×2). The active domain's card is the lime hero card (`border-navy`), the other three white. Clicking a card makes it the active domain (shared with Live Capture's pack select). Each card, from its domain view:
+- Header: domain pill + the domain's line icon (lucide: Government `Landmark`, Insurance `ShieldCheck`, Telecom `RadioTower`, Emergency `Siren`; all navy, 2 px; **no red icon or red pill for Emergency**, it uses the same pill style as the others).
+- Title: `workflowItem` (e.g. "Road maintenance work item").
+- Body: `relevance`.
+- "Next steps for a person": `workflowActions` as a short list (max 3, then "+N more").
+- Footer, mono, divided by a `line` rule: `Pack <packVersion>` left; right `Can't conclude: <first cannotConclude item>` with the full list in a disclosure ("Show limits"). The full `canConclude` / `cannotConclude` / `requiredInputs` lists open in that same disclosure.
+- A rejected observation shows every lens dimmed with "Rejected by reviewer: lenses shown for the record only."
+
+**Ask Mappa card** (right column):
+- Title "Ask Mappa"; caption "Answers built only from this session's stored records." **No "AI" in the name and no `POST /api/ask` chip**: Ask Mappa is rule-based (CORE §3), so calling it AI would overstate it.
+- Input with a search icon, pill-shaped, empty with placeholder "Ask about this observation or session"; `Ask` primary button. The existing suggested-question chips stay, above the input.
+- Sends the selected observation id as `selectedObservationId` and the active domain as `domainPackId` (existing API).
+- Answer block (no card inside the card: use a `line` divider above it): mono intent chip `Intent: <intent>` and `Pack: <domain>`; the `answer` text; citation chips for every id in `observationIds` (each a link to `/command/map?obs=<id>`) and `inferenceIds` (plain); a "Limitations" list from `limitations`, with an info icon in navy (no warning colour). Never an answer without its citations when the API gave some.
+- Errors: "Ask Mappa could not answer: <reason>." Empty answers are shown as the API returns them, never padded.
+
 ## U3. Design system changes
 
 - **Colours:** the founder's design adds `success`, `success-soft`, `warning`, `warning-soft`, `error`, `error-soft`. Add them to `src/styles/tokens.css` with the design's hex values. Use them only for save success/failure banners and the End session button. Status pills keep CORE §8's navy/lime/paper states. Update CORE §8 to say so (founder decision).
@@ -62,15 +85,20 @@ Grid: 8 columns left, 4 right, as in the design.
 7. `/command/map?obs=<id>` opens that observation's drawer.
 8. Capture Session card: shows `No GPS fix` without telemetry, formatted lat/lon with it, no battery text ever; `End session` calls stop.
 9. Domain select and lens tabs share one active domain.
-10. No external URLs: a test that scans built `dist/` (or the source) for `fonts.googleapis`, `cdn.tailwindcss`, `googleusercontent` fails if any is present.
+10. Lenses page: four cards rendered from four domain-view responses (fake data source); the active domain's card is the hero; clicking another card changes the active domain everywhere; card text equals the API's `workflowItem`/`relevance`/`workflowActions`; limits disclosure shows `canConclude`/`cannotConclude`/`requiredInputs`.
+11. Lenses honesty: outside the "can't conclude" lists (where packs legitimately name limits such as "Severity" or "Dispatch decisions"), the rendered page never contains `Risk Index`, `risk score`, `SLA`, `Priority P`, `Severity:`, `Alert: Active`, `cm depth`, `/api/`; Ask's title is not `Ask Mappa AI`; a rejected observation dims all lenses with the record-only note.
+12. Ask card: sends `selectedObservationId` and `domainPackId`; renders intent, answer, observation citation links and limitations; an error shows the reason.
+13. `/command/lenses` with no observations shows the empty state; with no `obs` it picks the most recent.
+14. No external URLs: a test that scans built `dist/` (or the source) for `fonts.googleapis`, `cdn.tailwindcss`, `googleusercontent` fails if any is present.
 
 ## Manual
+- `/command/lenses` at 1440×900: the banner and all four lens cards fit; Ask answers a suggested question with citations.
 - `/command` at 1440×900 and 1280×800: the stage, right column and Save card fit without horizontal scroll; the stage is above the fold.
 - With the phone (router Wi-Fi) or the clip: boxes on the stage, live inset playing, select a box, save, "Open in map" lands on the drawer, switch back to Live Capture and the video is still running.
 - Wi-Fi off: fonts and icons still render.
 
 ## Exit checks
 - [ ] Tests above written first and passing; all earlier tests pass (`npm test 2>&1 | tail -20`, `uv run pytest 2>&1 | tail -20`); typecheck and build pass.
-- [ ] No sample value from the design appears in the app.
+- [ ] No sample value from either design appears in the app, and none of the forbidden lens phrases.
 - [ ] CORE §8 updated for the semantic colours; DECISIONS.md has the icon library entry.
 - [ ] Manual checks done or added to MANUAL-CHECKS.md as open, with the reason.

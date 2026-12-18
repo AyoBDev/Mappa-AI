@@ -1,0 +1,154 @@
+<!DOCTYPE html><html lang="en"><head>
+  <!--
+    Founder's design reference for the Domain Lenses & Ask AI screen (supplied 18 Dec 2026).
+    REFERENCE ONLY: never served by the app. It loads Tailwind, fonts, icons and an image
+    from the internet; the app must not. Its lens texts (P1 priority, SLA, depth in cm,
+    risk index, fibre corridor, "Alert: Active", Ahmadu Bello Way, OBS-1042, 94 %) are
+    placeholders, and several would break CORE §2 honesty rules if shown.
+    How to build it honestly: docs/build/blocks/U-ui-live-capture.md, section U4.
+  -->
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Domain Lenses &amp; Ask AI — Mappa AI</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/* Same Tailwind config as docs/design/live-capture.html (identical tokens). */</script>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@700;800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Urbanist:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+</head>
+<body class="bg-mist text-navy font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col max-w-[1440px] mx-auto px-space-6 py-space-4 gap-space-6">
+
+    <!-- Shared header: identical to live-capture.html, with "Domain Lenses & Ask AI" as aria-current. -->
+
+    <main class="grid grid-cols-1 lg:grid-cols-12 gap-space-6 items-start flex-1">
+
+      <!-- Left 8 cols: one observation seen through 4 domain lenses -->
+      <section class="lg:col-span-8 flex flex-col gap-space-6">
+
+        <!-- Anchor observation summary banner -->
+        <article class="bg-white rounded-card border border-line p-space-6 flex flex-col md:flex-row items-start md:items-center gap-space-6">
+          <div class="relative w-full md:w-52 aspect-[4/3] rounded-sm overflow-hidden border border-line shrink-0">
+            <img src="(evidence frame)" alt="Evidence frame for OBS-1042" class="w-full h-full object-cover">
+            <span class="absolute bottom-space-2 left-space-2 rounded-pill bg-lime text-on-lime px-space-2 py-space-1 font-mono text-mono tabular-nums">road_pothole · 0.94</span>
+          </div>
+          <div class="flex-1 flex flex-col gap-space-2">
+            <div class="flex flex-wrap items-center gap-space-2">
+              <span class="font-mono text-mono text-slate tabular-nums">OBS-1042 · INF-8821</span>
+              <span class="rounded-pill bg-success-soft text-success px-space-3 py-space-1 font-label text-label-sm">Human Approved</span>
+            </div>
+            <h1 class="font-headline text-headline-lg text-navy">Same Evidence, Four Domain Lenses</h1>
+            <p class="font-body text-body-md text-slate text-pretty">
+              Read-only computed interpretations from <span class="font-mono text-mono text-navy">/api/observations/OBS-1042/domain-view</span> across Government, Insurance, Telecom, and Emergency packs.
+            </p>
+          </div>
+        </article>
+
+        <!-- 4 lens cards in a 2x2 grid -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-space-6 items-stretch">
+
+          <!-- Government (active lens: lime hero card) -->
+          <article class="bg-lime text-on-lime rounded-card p-space-6 flex flex-col justify-between gap-space-4 border border-navy">
+            <header class="flex items-start justify-between gap-space-3">
+              <div>
+                <span class="rounded-pill bg-navy text-lime px-space-3 py-space-1 font-label text-label-sm">Government</span>
+                <h2 class="font-title text-card-title text-on-lime mt-space-2">Public Works Priority P1</h2>
+              </div>
+              <span class="material-symbols-outlined text-on-lime text-2xl" aria-hidden="true">account_balance</span>
+            </header>
+            <p class="font-body text-body-md text-on-lime">Arterial pavement failure &gt;15 cm depth adjacent to municipal storm drain. Qualifies for 48-hour rapid cold-patch dispatch.</p>
+            <div class="flex items-center justify-between pt-space-3 border-t border-navy/20 font-mono text-mono text-on-lime tabular-nums">
+              <span>SLA: 48 hrs</span><span>Code: PW-RD-04</span>
+            </div>
+          </article>
+
+          <!-- Insurance -->
+          <article class="bg-white rounded-card border border-line p-space-6 flex flex-col justify-between gap-space-4">
+            <header class="flex items-start justify-between gap-space-3">
+              <div>
+                <span class="rounded-pill bg-mist text-navy px-space-3 py-space-1 font-label text-label-sm">Insurance</span>
+                <h2 class="font-title text-card-title text-navy mt-space-2">Liability &amp; Flood Exposure</h2>
+              </div>
+              <span class="material-symbols-outlined text-navy text-2xl" aria-hidden="true">verified_user</span>
+            </header>
+            <p class="font-body text-body-md text-slate">Elevated underbody &amp; tire claim risk on Ahmadu Bello Way; standing water indicates drainage backlog raising adjacent property flood score.</p>
+            <div class="flex items-center justify-between pt-space-3 border-t border-line font-mono text-mono text-slate tabular-nums">
+              <span>Risk Index: 7.8 / 10</span><span>Peril: Water / Road</span>
+            </div>
+          </article>
+
+          <!-- Telecom -->
+          <article class="bg-white rounded-card border border-line p-space-6 flex flex-col justify-between gap-space-4">
+            <header class="flex items-start justify-between gap-space-3">
+              <div>
+                <span class="rounded-pill bg-mist text-navy px-space-3 py-space-1 font-label text-label-sm">Telecom</span>
+                <h2 class="font-title text-card-title text-navy mt-space-2">Subsurface Duct Proximity</h2>
+              </div>
+              <span class="material-symbols-outlined text-navy text-2xl" aria-hidden="true">cell_tower</span>
+            </header>
+            <p class="font-body text-body-md text-slate">Pavement collapse sits 1.4 m from fiber handhole corridor; coupled with nearby leaning pole (OBS-1041) requiring splice-closure check.</p>
+            <div class="flex items-center justify-between pt-space-3 border-t border-line font-mono text-mono text-slate tabular-nums">
+              <span>Plant: Metro Ring B</span><span>Severity: Moderate</span>
+            </div>
+          </article>
+
+          <!-- Emergency -->
+          <article class="bg-white rounded-card border border-line p-space-6 flex flex-col justify-between gap-space-4">
+            <header class="flex items-start justify-between gap-space-3">
+              <div>
+                <span class="rounded-pill bg-error-soft text-error px-space-3 py-space-1 font-label text-label-sm">Emergency</span>
+                <h2 class="font-title text-card-title text-navy mt-space-2">Responder Route Hazard</h2>
+              </div>
+              <span class="material-symbols-outlined text-error text-2xl" aria-hidden="true">emergency</span>
+            </header>
+            <p class="font-body text-body-md text-slate">Right-lane obstruction with pooled water masks pothole depth for ambulance &amp; fire apparatus; recommend cone perimeter before nightfall.</p>
+            <div class="flex items-center justify-between pt-space-3 border-t border-line font-mono text-mono text-slate tabular-nums">
+              <span>Clearance: Partial</span><span>Alert: Active</span>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- Right 4 cols: Ask Mappa AI (POST /api/ask) -->
+      <aside class="lg:col-span-4 bg-white rounded-card border border-line p-space-6 flex flex-col gap-space-4">
+        <header class="flex items-center justify-between gap-space-2">
+          <div>
+            <h2 class="font-title text-card-title text-navy">Ask Mappa AI</h2>
+            <p class="font-caption text-caption text-slate">Evidence-grounded Q&amp;A across sessions</p>
+          </div>
+          <span class="rounded-pill bg-navy text-lime px-space-3 py-space-1 font-mono text-mono">POST /api/ask</span>
+        </header>
+
+        <form class="flex flex-col gap-space-3" onsubmit="event.preventDefault();">
+          <label class="flex flex-col gap-space-2">
+            <span class="font-label text-label-sm text-slate">Ask about this observation or session</span>
+            <div class="relative flex items-center">
+              <span class="material-symbols-outlined absolute left-4 text-slate pointer-events-none" aria-hidden="true">search</span>
+              <input type="text" value="What drainage or road hazards need urgent dispatch?" class="w-full rounded-pill bg-mist border border-line pl-11 pr-space-4 py-space-3 font-body text-body-md text-navy focus:bg-white focus:border-navy focus:ring-0">
+            </div>
+          </label>
+          <button type="submit" class="w-full rounded-pill bg-navy text-on-navy px-space-6 py-space-3 font-label text-label-lg hover:bg-navy-soft transition-colors duration-state-change">Ask Mappa</button>
+        </form>
+
+        <!-- Grounded answer -->
+        <div class="rounded-sm bg-mist border border-line p-space-4 flex flex-col gap-space-3">
+          <div class="flex items-center justify-between">
+            <span class="rounded-pill bg-lime text-on-lime px-space-3 py-space-1 font-label text-label-sm">Intent: dispatch_triage</span>
+            <span class="font-mono text-mono text-slate">Pack: Government</span>
+          </div>
+          <p class="font-body text-body-md text-navy text-pretty">Two verified observations along Ahmadu Bello Way require immediate public works action: <strong>OBS-1042</strong> (deep road pothole holding rainwater, 94% confidence) and <strong>OBS-1040</strong> (blocked storm drain causing curb pooling).</p>
+          <div class="flex flex-wrap gap-space-2 pt-space-2 border-t border-line">
+            <span class="rounded-pill bg-white border border-line px-space-3 py-space-1 font-mono text-mono text-navy">OBS-1042</span>
+            <span class="rounded-pill bg-white border border-line px-space-3 py-space-1 font-mono text-mono text-navy">OBS-1040</span>
+            <span class="rounded-pill bg-white border border-line px-space-3 py-space-1 font-mono text-mono text-slate">INF-8821</span>
+          </div>
+          <div class="rounded-sm bg-white border border-line p-space-3 flex items-start gap-space-2">
+            <span class="material-symbols-outlined text-warning text-base mt-0.5" aria-hidden="true">info</span>
+            <p class="font-caption text-caption text-slate"><strong>Limitations:</strong> Subsurface pipe depth cannot be measured from surface RGB frames alone.</p>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+</body></html>
