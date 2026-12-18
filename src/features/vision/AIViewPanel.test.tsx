@@ -76,6 +76,26 @@ describe("AIViewPanel with an analysed frame", () => {
     expect(screen.getByText("Looking for: pothole, cracked road")).toBeInTheDocument();
   });
 
+  it("draws the boxes when the first frame arrives after the panel was already on screen", () => {
+    // Real life: the panel starts empty, and the frame (with its stage element) appears later.
+    const view = renderPanel({ frame: null });
+
+    view.rerender(
+      <AIViewPanel
+        frame={makeFrame()}
+        status={"ready" as AIStatus}
+        reason={null}
+        promptPhrases={["pothole"]}
+        nowMs={NOW_MS}
+        selectedId={null}
+        onSelect={() => {}}
+        onRetry={() => {}}
+      />,
+    );
+
+    expect(screen.getByRole("button", { name: /pothole, model score 0\.42/ })).toBeInTheDocument();
+  });
+
   it("adds the road users to the looking-for line", () => {
     renderPanel({ roadUserPhrases: ["person", "car", "truck"] });
 

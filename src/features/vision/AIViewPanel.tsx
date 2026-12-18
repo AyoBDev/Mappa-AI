@@ -1,4 +1,3 @@
-import { useRef } from "react";
 import { Button, Caption, Card, CardTitle } from "@/components/ui";
 import type { Detection } from "@/lib/schemas";
 import { mapBBoxToCanvas, type CanvasBox } from "./bboxMapping";
@@ -79,8 +78,7 @@ interface AIViewPanelProps {
 
 /** The frame the model analysed, with the boxes it returned. Never boxes over the live video. */
 export function AIViewPanel({ frame, status, reason, promptPhrases, roadUserPhrases = [], nowMs, selectedId, onSelect, onRetry }: AIViewPanelProps) {
-  const stageRef = useRef<HTMLDivElement>(null);
-  const { width, height } = useElementSize(stageRef);
+  const [stageRef, { width, height }] = useElementSize();
   const showFrame = frame !== null && status !== "not_configured";
   const detections = showFrame ? frame.result.detections : [];
 
