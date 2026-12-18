@@ -12,3 +12,6 @@ __pycache__/
 .pytest_cache/
 server/data/
 .claude/.cc-writes
+certs/
+tools/
+public/maps/*.pmtiles
