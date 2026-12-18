@@ -48,3 +48,13 @@ One entry per decision: date, block, what, why.
 2. **Rule now (supersedes Block B decision 1 and 2).** Every prompt has a `matchTerms` list. A span maps to a prompt only if it equals the phrase (exact match wins) or contains one of that prompt's match terms (case-insensitive substring); several matches take the first prompt in pack order. Anything else is `classKey: unmapped` with the label `<raw span> (unclassified)`, shown but never upgraded. Blank spans are still dropped.
 3. **Terms.** Government: pothole, crack, standing/puddle, drain, street light/streetlight/lamp, sign. Insurance: building, entrance, fence, roof, standing/puddle, damaged wall/cracked wall/broken wall. Telecom: pole, cabinet, antenna, cable, street light/streetlight/lamp, building. Emergency: standing/puddle, fallen tree, smoke, blocked, debris/rubble, damaged road/road damage. Terms are lowercase (a test checks this).
 4. **Side effects.** All four packs are version 1.1.0, and `promptSetVersion` on new inferences is `1.1.0`. `GET /api/domain-packs/{id}` now includes `matchTerms` on each prompt. Block E no longer needs to decide what to do with a whole-frame `road` box: it shows as `road (unclassified)`. Block E may still choose to hide whole-frame boxes for clarity.
+
+
+## 18 Dec 2026, Block C: command centre
+
+1. **Adopt, do not build.** Routing, map and validation use existing libraries: `react-router-dom`, `maplibre-gl` with `pmtiles` and `@protomaps/basemaps`, `zod`. All are widely used, actively released and permissively licensed; nothing custom was needed for these jobs.
+2. **DataSource seam.** Pages only use the `DataSource` interface via a provider, so the Block I showcase can swap in a read-only implementation without touching pages.
+3. **Dev server options live in `vite.server.ts`.** A small pure function builds host, port, proxy and HTTPS (mkcert files if both exist, else `@vitejs/plugin-basic-ssl` with a warning), so it is unit tested instead of only checked by hand.
+4. **maplibre is excluded from Vite pre-bundling** (`optimizeDeps.exclude`). Pre-bundling moves it away from its worker file and the map failed with "Worker failed to load" in dev.
+5. **Header trade-off.** The status pills keep their full honest wording, so at 1280 wide the product title truncates (full text in a tooltip) rather than the pills shortening. Revisit if it looks wrong in the recording.
+6. **Demo link** moved from the header to the Device card to save width.

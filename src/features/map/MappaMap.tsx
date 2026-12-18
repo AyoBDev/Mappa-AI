@@ -1,0 +1,143 @@
+import "maplibre-gl/dist/maplibre-gl.css";
+import { AttributionControl, Map as MapLibreMap, Marker, NavigationControl, addProtocol } from "maplibre-gl";
+import { Protocol } from "pmtiles";
+import { useEffect, useRef, useState } from "react";
+import { config } from "@/config";
+import { cn } from "@/lib/cn";
+import type { Observation } from "@/lib/schemas";
+import { buildPinElement, buildDeviceElement } from "./pins";
+import { resolveStyle } from "./mapStyle";
+
+/** Ilorin city centre, used until there are pins to fit. */
+const DEFAULT_CENTER: [number, number] = [4.5421, 8.4966];
+const DEFAULT_ZOOM = 13;
+const FIT_PADDING_PX = 48;
+const FIT_MAX_ZOOM = 16;
+const PMTILES_PROTOCOL = "pmtiles";
+
+export interface DevicePosition {
+  latitude: number;
+  longitude: number;
+}
+
+interface MappaMapProps {
+  observations: readonly Observation[];
+  selectedId?: string | null;
+  onPinClick: (id: string) => void;
+  /** The capture phone's last position (used from Block D). */
+  devicePosition?: DevicePosition | null;
+  className?: string;
+}
+
+let protocolRegistered = false;
+function registerPmtilesProtocol() {
+  if (protocolRegistered) return;
+  addProtocol(PMTILES_PROTOCOL, new Protocol().tile);
+  protocolRegistered = true;
+}
+
+interface Located {
+  observation: Observation;
+  lngLat: [number, number];
+}
+
+function located(observations: readonly Observation[]): Located[] {
+  return observations.flatMap((observation) =>
+    observation.latitude === null || observation.longitude === null
+      ? []
+      : [{ observation, lngLat: [observation.longitude, observation.latitude] as [number, number] }],
+  );
+}
+
+export function MappaMap({ observations, selectedId, onPinClick, devicePosition, className }: MappaMapProps) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<MapLibreMap | null>(null);
+  const onPinClickRef = useRef(onPinClick);
+  onPinClickRef.current = onPinClick;
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    if (!containerRef.current) return;
+    let map: MapLibreMap;
+    try {
+      registerPmtilesProtocol();
+      map = new MapLibreMap({
+        container: containerRef.current,
+        style: resolveStyle(config, window.location.origin),
+        center: DEFAULT_CENTER,
+        zoom: DEFAULT_ZOOM,
+        attributionControl: false,
+      });
+    } catch {
+      setFailed(true);
+      return;
+    }
+    let loaded = false;
+    // A tile that fails after the first load must not hide a map that still works.
+    map.on("load", () => {
+      loaded = true;
+    });
+    map.on("error", () => {
+      if (!loaded) setFailed(true);
+    });
+    map.addControl(new AttributionControl({ compact: false }), "bottom-right");
+    map.addControl(new NavigationControl({ showCompass: false }), "top-right");
+    mapRef.current = map;
+    return () => {
+      mapRef.current = null;
+      map.remove();
+    };
+  }, []);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || failed) return;
+    const markers = located(observations).map(({ observation, lngLat }) =>
+      new Marker({ element: buildPinElement(observation, observation.id === selectedId, (id) => onPinClickRef.current(id)) })
+        .setLngLat(lngLat)
+        .addTo(map),
+    );
+    return () => markers.forEach((marker) => marker.remove());
+  }, [observations, selectedId, failed]);
+
+  const fitKey = located(observations)
+    .map(({ lngLat }) => lngLat.join(","))
+    .join("|");
+  useEffect(() => {
+    const map = mapRef.current;
+    const points = located(observations).map(({ lngLat }) => lngLat);
+    if (!map || points.length === 0) return;
+    const lngs = points.map(([lng]) => lng);
+    const lats = points.map(([, lat]) => lat);
+    map.fitBounds(
+      [
+        [Math.min(...lngs), Math.min(...lats)],
+        [Math.max(...lngs), Math.max(...lats)],
+      ],
+      { padding: FIT_PADDING_PX, maxZoom: FIT_MAX_ZOOM, duration: 0 },
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fitKey, failed]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || failed || !devicePosition) return;
+    const marker = new Marker({ element: buildDeviceElement() })
+      .setLngLat([devicePosition.longitude, devicePosition.latitude])
+      .addTo(map);
+    return () => {
+      marker.remove();
+    };
+  }, [devicePosition, failed]);
+
+  return (
+    <div className={cn("relative overflow-hidden rounded-card bg-mist", className)}>
+      <div ref={containerRef} className="h-full w-full" />
+      {failed && (
+        <div className="absolute inset-0 flex items-center justify-center bg-mist p-4 text-center">
+          <p className="type-card-title">Map unavailable</p>
+        </div>
+      )}
+    </div>
+  );
+}
