@@ -87,11 +87,39 @@ def test_partial_object_name_is_not_upgraded_to_a_condition(client, fake_adapter
     assert only_detection(client, fake_adapter, span, pack=pack)["classKey"] == "unmapped"
 
 
-def test_several_matching_prompts_take_the_first_in_pack_order(client, fake_adapter) -> None:
+def test_span_matching_several_different_prompts_is_mixed_and_unmapped(client, fake_adapter) -> None:
+    # Founder decision (E2 notes, 18 Dec 2026): a merged span such as this one names three
+    # different prompts. Picking the first would be a weak claim, so it stays unclassified.
+    detection = only_detection(client, fake_adapter, "pothole standing water drainage channel")
+    assert detection["classKey"] == "unmapped"
+    assert detection["label"] == "mixed: pothole standing water drainage channel (unclassified)"
+
+
+def test_two_prompt_span_is_mixed_even_when_it_is_short(client, fake_adapter) -> None:
     # government: "crack" (2nd prompt) and "standing" (3rd prompt) both appear
     detection = only_detection(client, fake_adapter, "standing crack")
-    assert detection["classKey"] == "road_surface_damage_candidate"
-    assert detection["label"] == "possible road crack"
+    assert detection["classKey"] == "unmapped"
+    assert detection["label"].startswith("mixed: standing crack")
+
+
+def test_mixed_span_keeps_the_trimmed_raw_text_in_its_label(client, fake_adapter) -> None:
+    detection = only_detection(client, fake_adapter, "  Car Truck ", pack="government")
+    assert (detection["classKey"], detection["label"]) == ("unmapped", "mixed: Car Truck (unclassified)")
+
+
+def test_cracked_road_still_maps_to_road_crack(client, fake_adapter) -> None:
+    detection = only_detection(client, fake_adapter, "cracked road")
+    assert (detection["classKey"], detection["label"]) == ("road_surface_damage_candidate", "possible road crack")
+
+
+def test_person_still_maps_to_person_present(client, fake_adapter) -> None:
+    assert only_detection(client, fake_adapter, "person")["classKey"] == "person_present"
+
+
+def test_car_truck_is_mixed_not_a_vehicle(client, fake_adapter) -> None:
+    detection = only_detection(client, fake_adapter, "car truck")
+    assert detection["classKey"] == "unmapped"
+    assert detection["label"] == "mixed: car truck (unclassified)"
 
 
 def test_building_wall_in_insurance_takes_the_first_matching_prompt(client, fake_adapter) -> None:

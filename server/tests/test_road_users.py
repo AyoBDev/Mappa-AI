@@ -66,13 +66,15 @@ class TestLabelMapping:
 
         assert (detection["classKey"], detection["label"]) == (class_key, label)
 
-    def test_a_span_matching_a_pack_prompt_and_a_road_user_prompt_maps_to_the_pack_prompt(self) -> None:
+    def test_a_span_matching_a_pack_prompt_and_a_road_user_prompt_is_mixed(self) -> None:
+        # Changed deliberately (founder decision, 18 Dec 2026): two different prompts matching one
+        # span is a merged span and stays unmapped; it used to take the pack prompt.
         pack_prompt = PromptSpec(phrase="car wreck", class_key="wreck_candidate", label="wreck", match_terms=["car"])
 
         prompts = combine_prompts([pack_prompt], load_road_user_prompts())
         matched = match_prompt("parked car", prompts)  # not an exact phrase: both match by term
 
-        assert matched is pack_prompt
+        assert matched is None
 
     def test_a_span_that_is_only_a_road_user_still_maps_when_the_pack_has_other_prompts(self) -> None:
         pack_prompt = PromptSpec(phrase="pothole", class_key="p", label="pothole", match_terms=["pothole"])
