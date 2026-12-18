@@ -13,6 +13,7 @@ from PIL import Image
 
 from app.schemas import (
     UNMAPPED_CLASS_KEY,
+    PromptSpec,
     BBox,
     Detection,
     DomainPack,
@@ -48,12 +49,12 @@ def clamp_box(raw: RawDetection) -> BBox:
     return BBox(x=left, y=top, width=right - left, height=bottom - top)
 
 
-def to_detections(raw_detections: list[RawDetection], pack: DomainPack) -> list[Detection]:
+def to_detections(raw_detections: list[RawDetection], prompts: list[PromptSpec]) -> list[Detection]:
     detections: list[Detection] = []
     for raw in raw_detections:
         if is_blank(raw.phrase):
             continue
-        prompt = match_prompt(raw.phrase, pack.prompts)
+        prompt = match_prompt(raw.phrase, prompts)
         detections.append(
             Detection(
                 detection_id=str(uuid.uuid4()),
@@ -69,7 +70,7 @@ def to_detections(raw_detections: list[RawDetection], pack: DomainPack) -> list[
 def run_inference(
     adapter: VisionAdapter,
     image: Image.Image,
-    pack: DomainPack,
+    prompts: list[PromptSpec],
 ) -> tuple[InferenceStatus, list[Detection], list[RawDetection], int, str | None]:
     """Returns (status, detections, raw detections, inference ms, error text)."""
     if adapter.status == "not_configured":
@@ -78,13 +79,13 @@ def run_inference(
         return "error", [], [], 0, "The vision model failed to load."
     started = time.perf_counter()
     try:
-        raw_detections = adapter.infer(image, pack.prompts)
+        raw_detections = adapter.infer(image, prompts)
     except Exception as error:  # the server must stay up whatever the model does
         logger.exception("Vision inference failed")
         elapsed = round((time.perf_counter() - started) * MS_PER_SECOND)
         return "error", [], [], elapsed, f"{type(error).__name__}: {error}"
     elapsed = round((time.perf_counter() - started) * MS_PER_SECOND)
-    detections = to_detections(raw_detections, pack)
+    detections = to_detections(raw_detections, prompts)
     return ("completed" if detections else "empty"), detections, raw_detections, elapsed, None
 
 

@@ -22,4 +22,4 @@ def ask(body: AskRequest, db: sqlite3.Connection = Depends(get_db)) -> AskRespon
     if body.domain_pack_id not in packs:
         raise HTTPException(404, detail={"code": "not_found", "message": "Domain pack not found."})
     intent = detect_intent(body.question)
-    return build_answer(intent, db, packs, body.session_id, body.selected_observation_id)
+    return build_answer(intent, db, packs, body.session_id, body.selected_observation_id, body.question)

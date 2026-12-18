@@ -37,7 +37,7 @@ def test_domain_view_reports_pack_version_and_limits(
 ) -> None:
     insert_observation(db, "V-001", "standing_water_candidate", "possible standing water")
     body = client.get("/api/observations/V-001/domain-view", params={"domain": domain}).json()
-    assert body["packVersion"] == "1.1.0"
+    assert body["packVersion"] == "1.2.0"
     assert body["canConclude"]
     assert body["cannotConclude"]
     assert body["requiredInputs"]

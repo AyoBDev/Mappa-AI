@@ -6,6 +6,9 @@ import sqlite3
 from dataclasses import dataclass, field
 
 CLASS_KEY_SUFFIX = "_candidate"
+ROAD_USER_FAMILY = "people and vehicles"
+PERSON_CLASS_KEY = "person_present"
+VEHICLE_CLASS_PREFIX = "vehicle_"
 
 
 @dataclass
@@ -48,6 +51,13 @@ def cited(rows: list[sqlite3.Row], text: str) -> Answer:
     return Answer(text, [row["id"] for row in rows], inference_ids)
 
 
+def is_road_user(class_key: str | None) -> bool:
+    key = class_key or ""
+    return key == PERSON_CLASS_KEY or key.startswith(VEHICLE_CLASS_PREFIX)
+
+
 def class_family(class_key: str | None) -> str:
+    if is_road_user(class_key):
+        return ROAD_USER_FAMILY
     key = class_key or "unclassified"
     return key.removesuffix(CLASS_KEY_SUFFIX).replace("_", " ")

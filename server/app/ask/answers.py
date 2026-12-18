@@ -10,6 +10,7 @@ from app.ask.common import (
     cited,
     class_family,
     fetch_rows,
+    is_road_user,
     plural,
     scoped_rows,
     synthetic_sentence,
@@ -22,6 +23,7 @@ from app.ask.intents import (
     SIGNAL_QUALITY,
     SUPPORTED_QUESTIONS,
     UNKNOWN,
+    mentions_road_users,
 )
 from app.schemas import AskResponse, DomainPack
 
@@ -84,6 +86,18 @@ def answer_by_category(db: sqlite3.Connection, session_id: str | None) -> Answer
     return cited(rows, f"Observations by category: {parts}.{synthetic_sentence(rows)}")
 
 
+def answer_people_and_vehicles(db: sqlite3.Connection, session_id: str | None) -> Answer:
+    """Presence only: which saved observations show a person or vehicle. Never counts people or identifies anyone."""
+    rows = [row for row in scoped_rows(db, session_id) if is_road_user(row["class_key"])]
+    limit_note = "Presence only: Mappa does not count people, identify anyone or read number plates."
+    if not rows:
+        return Answer(f"People and vehicles: none detected as present in saved observations. {limit_note}")
+    ids = ", ".join(row["id"] for row in rows)
+    verb = "observation" if len(rows) == 1 else "observations"
+    text = f"People and vehicles detected as present in {len(rows)} {verb}: {ids}.{synthetic_sentence(rows)} {limit_note}"
+    return cited(rows, text)
+
+
 def answer_insurer_needs(db: sqlite3.Connection, pack: DomainPack, selected_id: str | None) -> Answer:
     rows = fetch_rows(db, "id = ?", (selected_id,)) if selected_id else []
     subject = f"observation {rows[0]['id']}" if rows else "an observation"
@@ -114,11 +128,14 @@ def build_answer(
     packs: dict[str, DomainPack],
     session_id: str | None,
     selected_observation_id: str | None,
+    question: str = "",
 ) -> AskResponse:
     if intent == SESSION_SUMMARY:
         answer = answer_session_summary(db, session_id)
     elif intent == NEEDS_REVIEW:
         answer = answer_needs_review(db, session_id)
+    elif intent == BY_CATEGORY and mentions_road_users(question):
+        answer = answer_people_and_vehicles(db, session_id)
     elif intent == BY_CATEGORY:
         answer = answer_by_category(db, session_id)
     elif intent == INSURER_NEEDS:

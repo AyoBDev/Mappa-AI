@@ -1,32 +1,90 @@
 {
   "id": "telecom",
   "name": "Telecom / Field assets",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "prompts": [
-    { "phrase": "utility pole", "classKey": "utility_pole_candidate", "label": "utility pole candidate", "matchTerms": ["pole"] },
-    { "phrase": "telecommunications cabinet", "classKey": "utility_cabinet_candidate", "label": "utility cabinet candidate", "matchTerms": ["cabinet"] },
-    { "phrase": "antenna", "classKey": "antenna_candidate", "label": "antenna candidate", "matchTerms": ["antenna"] },
-    { "phrase": "overhead cable", "classKey": "overhead_cable_candidate", "label": "overhead cable candidate", "matchTerms": ["cable"] },
-    { "phrase": "street light", "classKey": "streetlight_candidate", "label": "streetlight candidate", "matchTerms": ["street light", "streetlight", "lamp"] },
-    { "phrase": "building", "classKey": "building_candidate", "label": "building candidate", "matchTerms": ["building"] }
+    {
+      "phrase": "utility pole",
+      "classKey": "utility_pole_candidate",
+      "label": "utility pole candidate",
+      "matchTerms": [
+        "pole"
+      ]
+    },
+    {
+      "phrase": "telecommunications cabinet",
+      "classKey": "utility_cabinet_candidate",
+      "label": "utility cabinet candidate",
+      "matchTerms": [
+        "cabinet"
+      ]
+    },
+    {
+      "phrase": "antenna",
+      "classKey": "antenna_candidate",
+      "label": "antenna candidate",
+      "matchTerms": [
+        "antenna"
+      ]
+    },
+    {
+      "phrase": "overhead cable",
+      "classKey": "overhead_cable_candidate",
+      "label": "overhead cable candidate",
+      "matchTerms": [
+        "cable"
+      ]
+    },
+    {
+      "phrase": "street light",
+      "classKey": "streetlight_candidate",
+      "label": "streetlight candidate",
+      "matchTerms": [
+        "street light",
+        "streetlight",
+        "lamp"
+      ]
+    },
+    {
+      "phrase": "building",
+      "classKey": "building_candidate",
+      "label": "building candidate",
+      "matchTerms": [
+        "building"
+      ]
+    }
   ],
   "relevance": {
     "utility_pole_candidate": "Possible visual input to a field-asset survey. Says nothing about network performance.",
     "utility_cabinet_candidate": "Possible visual input to a cabinet location check. Says nothing about network performance.",
-    "default": "May be useful as a visual field-asset candidate for a site survey."
+    "default": "May be useful as a visual field-asset candidate for a site survey.",
+    "person_present": "Context only: access or obstruction near equipment.",
+    "vehicle_car": "Context only: access or obstruction near equipment.",
+    "vehicle_truck": "Context only: access or obstruction near equipment.",
+    "vehicle_bus": "Context only: access or obstruction near equipment.",
+    "vehicle_motorcycle": "Context only: access or obstruction near equipment.",
+    "vehicle_tricycle": "Context only: access or obstruction near equipment."
   },
   "workflowItem": "Field asset visual candidate",
-  "workflowActions": ["Add to site survey list", "Request field check"],
+  "workflowActions": [
+    "Add to site survey list",
+    "Request field check"
+  ],
   "requiredInputs": [
     "RF or network telemetry from the operator or a measurement device",
     "Asset register match",
     "Field engineer inspection"
   ],
-  "canConclude": ["A visual candidate was seen at this time and place"],
+  "canConclude": [
+    "A visual candidate was seen at this time and place"
+  ],
   "cannotConclude": [
     "Signal strength",
     "Coverage",
     "Latency",
-    "Dropped calls"
+    "Dropped calls",
+    "Anything about network use by people present",
+    "Identity of any person or vehicle",
+    "Number plates"
   ]
 }

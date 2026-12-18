@@ -12,6 +12,7 @@ from PIL import Image, UnidentifiedImageError
 
 from app.config import Settings
 from app.deps import get_db, get_now, get_settings
+from app.domain.road_users import combine_prompts, load_road_user_prompts
 from app.domain.views import load_packs
 from app.schemas import InferenceResult
 from app.security import require_reviewer
@@ -50,6 +51,7 @@ def infer_frame(
         raise HTTPException(
             503, detail={"code": "model_loading", "message": "The vision model is still loading."}
         )
+    prompts = combine_prompts(pack.prompts, load_road_user_prompts())
     image = service.resize_for_inference(decode_image(frame.file.read()), settings.max_inference_side_px)
 
     lock = request.app.state.inference_lock
@@ -58,7 +60,7 @@ def infer_frame(
             429, detail={"code": "busy", "message": "Another frame is being analysed. Skip this one."}
         )
     try:
-        status, detections, raw_detections, inference_ms, error = service.run_inference(adapter, image, pack)
+        status, detections, raw_detections, inference_ms, error = service.run_inference(adapter, image, prompts)
     finally:
         lock.release()
 

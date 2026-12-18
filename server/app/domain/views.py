@@ -7,6 +7,7 @@ import sqlite3
 from functools import lru_cache
 from pathlib import Path
 
+from app.domain.road_users import ROAD_USERS_FILE
 from app.schemas import DomainPack, DomainView
 
 PACKS_DIR = Path(__file__).parent / "packs"
@@ -17,6 +18,8 @@ DEFAULT_RELEVANCE_KEY = "default"
 def _load_packs_cached() -> dict[str, DomainPack]:
     packs: dict[str, DomainPack] = {}
     for path in sorted(PACKS_DIR.glob("*.json")):
+        if path.name == ROAD_USERS_FILE:
+            continue  # a shared prompt set, not a domain pack
         pack = DomainPack.model_validate(json.loads(path.read_text(encoding="utf-8")))
         packs[pack.id] = pack
     return packs

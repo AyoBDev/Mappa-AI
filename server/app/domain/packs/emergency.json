@@ -1,31 +1,92 @@
 {
   "id": "emergency",
   "name": "Emergency / Situational awareness",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "prompts": [
-    { "phrase": "standing water", "classKey": "standing_water_candidate", "label": "possible standing water", "matchTerms": ["standing", "puddle"] },
-    { "phrase": "fallen tree", "classKey": "fallen_tree_candidate", "label": "possible fallen tree", "matchTerms": ["fallen tree"] },
-    { "phrase": "smoke", "classKey": "smoke_candidate", "label": "possible smoke", "matchTerms": ["smoke"] },
-    { "phrase": "blocked road", "classKey": "blocked_road_candidate", "label": "possible blocked road", "matchTerms": ["blocked"] },
-    { "phrase": "debris", "classKey": "debris_candidate", "label": "possible debris", "matchTerms": ["debris", "rubble"] },
-    { "phrase": "damaged road", "classKey": "road_surface_damage_candidate", "label": "possible road damage", "matchTerms": ["damaged road", "road damage"] }
+    {
+      "phrase": "standing water",
+      "classKey": "standing_water_candidate",
+      "label": "possible standing water",
+      "matchTerms": [
+        "standing",
+        "puddle"
+      ]
+    },
+    {
+      "phrase": "fallen tree",
+      "classKey": "fallen_tree_candidate",
+      "label": "possible fallen tree",
+      "matchTerms": [
+        "fallen tree"
+      ]
+    },
+    {
+      "phrase": "smoke",
+      "classKey": "smoke_candidate",
+      "label": "possible smoke",
+      "matchTerms": [
+        "smoke"
+      ]
+    },
+    {
+      "phrase": "blocked road",
+      "classKey": "blocked_road_candidate",
+      "label": "possible blocked road",
+      "matchTerms": [
+        "blocked"
+      ]
+    },
+    {
+      "phrase": "debris",
+      "classKey": "debris_candidate",
+      "label": "possible debris",
+      "matchTerms": [
+        "debris",
+        "rubble"
+      ]
+    },
+    {
+      "phrase": "damaged road",
+      "classKey": "road_surface_damage_candidate",
+      "label": "possible road damage",
+      "matchTerms": [
+        "damaged road",
+        "road damage"
+      ]
+    }
   ],
   "relevance": {
     "standing_water_candidate": "A situational-awareness note for a human operator to verify. Not an incident.",
     "blocked_road_candidate": "A situational-awareness note for a human operator to verify. Not a road closure.",
-    "default": "A visual candidate that a human operator may want to verify against other sources."
+    "default": "A visual candidate that a human operator may want to verify against other sources.",
+    "person_present": "People or vehicles near a possible hazard; requires human triage.",
+    "vehicle_car": "People or vehicles near a possible hazard; requires human triage.",
+    "vehicle_truck": "People or vehicles near a possible hazard; requires human triage.",
+    "vehicle_bus": "People or vehicles near a possible hazard; requires human triage.",
+    "vehicle_motorcycle": "People or vehicles near a possible hazard; requires human triage.",
+    "vehicle_tricycle": "People or vehicles near a possible hazard; requires human triage."
   },
   "workflowItem": "Situational-awareness candidate",
-  "workflowActions": ["Flag for operator verification", "Request more information"],
+  "workflowActions": [
+    "Flag for operator verification",
+    "Request more information"
+  ],
   "requiredInputs": [
     "Verified incident feeds",
     "Authoritative road data",
     "Human dispatch oversight"
   ],
-  "canConclude": ["A visual candidate was seen at this time and place"],
+  "canConclude": [
+    "A visual candidate was seen at this time and place"
+  ],
   "cannotConclude": [
     "Declaring an incident",
     "Dispatching responders",
-    "Route safety"
+    "Route safety",
+    "Number of people affected",
+    "Anyone's condition",
+    "Dispatch decisions",
+    "Identity of any person or vehicle",
+    "Number plates"
   ]
 }
