@@ -4,6 +4,13 @@ Hours 16.5–18. **Needs internet** (upload and deploy). The hackathon rule: "Gi
 
 Submit: (1) the recording link (required) and (2) the showcase link (recommended). If time is short, submit the recording alone; never skip it.
 
+## Tests first (vitest, written before the showcase code)
+1. `intents.test.ts`: every case in `shared/ask_cases.json` passes against the TS port.
+2. `buildDomainView.test.ts`: every case in `shared/domain_view_cases.json` passes against the TS port.
+3. `dataSource.showcase.test.ts` (fake `fetch` that fails on any `/api` URL): loads `session.json`; list/detail/lens/ask work; zero `/api` requests; review writes to `localStorage` only and survives a reload.
+4. `ShowcaseBanner.test.tsx`: banner rendered on every route (iterate the route list); no route renders the text `LIVE`.
+5. `ShowcaseRoutes.test.tsx`: `/capture/x`, `/pair`, `/demo` show "Not available in the showcase"; "Watch the live recording" links to `VITE_RECORDING_URL`.
+
 ## I1. Showcase mode (agent)
 - `src/lib/dataSource.showcase.ts`: implements `DataSource` from `public/showcase/session.json`. No `/api` calls at all.
 - Domain views: port `build_domain_view` to `src/features/domains/buildDomainView.ts`.
@@ -33,7 +40,7 @@ Open both links in a private window on a laptop and on a phone, signed out of ev
 > **Code:** <repo link, if submitting one>.
 
 ## Exit checks
-- [ ] vitest: all `shared/ask_cases.json` cases pass in TS; showcase data source makes zero `/api` requests (mock `fetch` and assert); banner present on every route.
+- [ ] Tests above written first and passing (`npm test 2>&1 | tail -20`).
 - [ ] `npm run build:showcase` succeeds; `dist-showcase/` works from a plain static server (`npx serve dist-showcase` or `python3 -m http.server`).
 - [ ] Both links verified signed-out (founder confirms).
 - [ ] Final report written in `PROGRESS.md`: what works, what is simulated, what was verified on the real phone and what was not, known limitations.

@@ -35,7 +35,10 @@ Manual checks: camera denied shows instructions; GPS denied still streams; untru
 - 3–5 minutes. Show the AI timing line on screen at least once.
 - Before keeping it: no faces, number plates, house numbers, notifications or personal tabs visible. Re-record or blur.
 
-## H5. Session export (agent)
+## H5. Session export (agent, test-first)
+Write `server/tests/test_export_showcase.py` before the script: coordinates rounded to 3 decimals by default and exact with `--precise-gps` (and the JSON records which); only inferences/detections linked to exported observations are included; synthetic flags are kept; only exported observations' evidence files are copied; output validates against the API schemas; an observation whose evidence file is missing fails the export with a clear error.
+
+Then the script:
 `server/scripts/export_showcase.py --session <id> [--precise-gps]`:
 - Writes `public/showcase/session.json`: `{ exportedAt, sessionDate, session, observations, inferences, detections, reviewHistory, telemetryUsed, domainPacks, seed }` in the same camelCase shapes as the API (reuse `server/app/schemas.py`).
 - Includes only inferences/detections linked to exported observations.
@@ -46,4 +49,5 @@ Manual checks: camera denied shows instructions; GPS denied still streams; untru
 ## Exit checks
 - [ ] Three rehearsal runs logged in `PROGRESS.md`.
 - [ ] Recording saved locally (founder confirms).
-- [ ] `public/showcase/session.json` + evidence exported; pytest for the export (rounding, only linked rows, synthetic flags kept).
+- [ ] Export tests written first and passing; `public/showcase/session.json` + evidence exported.
+- [ ] Any bug found in rehearsal that can be reproduced without hardware has a failing test first, then the fix.

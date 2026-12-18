@@ -19,6 +19,26 @@ Repo: `/Users/ayob/Documents/Kwara AI`. Work only in the worktree `worktrees/map
 4. If a block runs out of context or time, commit what works, write precisely where you stopped in `PROGRESS.md`, and stop. The next session continues from there.
 5. Read existing code through the files a block names. Prefer reading the schema/interface files (`server/app/schemas.py`, `src/lib/schemas.ts`, `src/lib/dataSource.ts`, `src/features/stream/videoSource.ts`) over re-reading the whole codebase.
 
+### Test-driven development (required)
+Every block except 0 (downloads) and A (throwaway spikes) is built test-first. Each block file has a **Tests first** section listing the tests to write.
+
+1. **Red:** write the next test (or a small group) from the block's Tests first list before any implementation code. Run it and confirm it fails for the right reason: the behaviour is missing, not a typo or import error in the test.
+2. **Green:** write the minimum code that makes it pass.
+3. **Refactor:** clean up with all tests green. Then the next test. Work in small red → green → refactor loops; never write a whole feature and add tests afterwards.
+4. New behaviour that is not on the list gets a test first too. Add it to the block file's list.
+5. A bug found later (including in rehearsal) gets a failing test that reproduces it before the fix, whenever it can be reproduced without real hardware.
+6. Never commit with failing tests. Never delete, skip or weaken a test to make it pass. If a test is wrong, say why in `PROGRESS.md` and change it deliberately.
+7. Log one line per block in `PROGRESS.md`: tests written, first red run seen, final count passing.
+
+**What is tested automatically:** pure functions, services, API routes (FastAPI `TestClient`), WebSocket handlers, data sources, hooks and component behaviour (visible text, states, labels, enabled/disabled). **What stays manual** (listed as manual checks in each block): pixel layout, the real camera, real WebRTC between two devices, real GPS, real model accuracy.
+
+**Test design:**
+- Test through public interfaces: HTTP routes, exported functions, rendered components. Not private helpers or internal state.
+- Make tests fast and deterministic by injection: `create_app(settings, clock=..., vision_adapter=...)`, a temporary SQLite file per test, fake timers in vitest, a fake `RTCPeerConnection` and fake `fetch` where needed.
+- No real model in unit tests. A `FakeVisionAdapter` (in `server/tests/fakes.py`, never imported by app code) returns fixed boxes. One opt-in test marked `@pytest.mark.model` runs the real model on one image; it is excluded by default (`-m "not model"`).
+- Shared fixtures in `shared/` (`ask_cases.json`, `domain_view_cases.json`) are run by both pytest and vitest so the Python and TypeScript versions cannot drift.
+- Tools: `pytest`, `httpx`, FastAPI `TestClient`; `vitest`, `jsdom`, `@testing-library/react`, `@testing-library/jest-dom`.
+
 ### Output hygiene (protects the context window)
 - Long commands write to a log and show only the tail or failures:
   `npm install > /tmp/mappa-npm.log 2>&1; tail -5 /tmp/mappa-npm.log`
@@ -34,7 +54,7 @@ Repo: `/Users/ayob/Documents/Kwara AI`. Work only in the worktree `worktrees/map
 - Never create accounts, accept terms, enter credentials or upload anything for the founder. Write the exact steps instead.
 - Code quality: clear names, small focused functions, business logic out of React components and route handlers, config values in one place (`server/app/config.py`, `src/config.ts`), no magic numbers.
 - Commit messages: plain, no AI attribution lines.
-- Every commit leaves the app runnable.
+- Every commit leaves the app runnable and all tests green.
 
 ---
 
@@ -87,14 +107,14 @@ Repo: `/Users/ayob/Documents/Kwara AI`. Work only in the worktree `worktrees/map
 | Map | MapLibre + `pmtiles` protocol + local `public/maps/ilorin.pmtiles`, style from `@protomaps/basemaps`, local glyphs/sprites. Online option: OpenFreeMap `https://tiles.openfreemap.org/styles/liberty`. Never `tile.openstreetmap.org`. OSM attribution always visible. |
 | Backend | FastAPI + Uvicorn, Pydantic v2, stdlib `sqlite3`. |
 | Vision | `torch` (MPS), `transformers`, `Pillow`. Model `IDEA-Research/grounding-dino-tiny`; fallback `google/owlvit-base-patch32`. Not Ultralytics (AGPL). |
-| Tests | `vitest`, `pytest` + FastAPI TestClient. |
+| Tests (TDD) | `pytest` + FastAPI TestClient; `vitest` + `jsdom` + Testing Library. Tests are written before the code (§1). |
 
 ## 5. Repository layout (target)
 
 ```
 docs/build/               CORE.md, PROGRESS.md, blocks/*.md
 docs/reference/           full v3.1 spec (background only; do not load by default)
-shared/ask_cases.json     Ask Mappa test cases used by pytest AND vitest
+shared/                   ask_cases.json, domain_view_cases.json: fixtures run by pytest AND vitest
 certs/                    gitignored
 server/
   pyproject.toml
@@ -106,7 +126,7 @@ server/
     domain/   packs/{government,insurance,telecom,emergency}.json  views.py
     ask/      intents.py
   scripts/  download_model.py benchmark_model.py export_showcase.py
-  tests/
+  tests/    conftest.py (temp DB, fake clock) fakes.py (FakeVisionAdapter) test_*.py
   data/     gitignored: mappa.db, evidence/
 scripts/    dev.sh make_cert.sh
 public/     maps/ demo/ showcase/

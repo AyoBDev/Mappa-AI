@@ -56,7 +56,22 @@ Frontend `src/features/stream/`:
 - Device card: device label, camera state, GPS state, lat/lon, accuracy, last telemetry time, session duration, transport.
 - Map: phone position as a navy dot with accuracy circle (`devicePosition` prop).
 
+## Tests first (written before each part above)
+pytest:
+1. `test_pairing.py` (fixed clock): create returns URL with token and 6-digit code; only hashes stored; token pairs once; reuse → 410; after TTL → 410; 5 wrong codes then 6th → session `failed`; pairing by code works.
+2. `test_telemetry.py`: no or wrong `X-Phone-Secret` → 403; valid → stored with `received_at`; after `end` → 403; out-of-range lat/lon → 422.
+3. `test_signalling.py` (TestClient WebSockets): phone socket without a valid auth message is closed with 4401; viewer socket from a LAN address rejected; `offer`/`answer`/`candidate` forwarded only to the other peer of the same session (never across sessions); `peer-joined` sent to the phone when the viewer joins; a second socket for the same role replaces the first; `end` sends `bye` and closes both.
+4. `test_relay.py` (if relay is built): only the latest frame is kept; viewer receives it; publish without auth closed.
+5. `test_dev_config.py`: PUBLIC_APP_URL is used for the pairing URL.
+
+vitest:
+6. `telemetryThrottle.test.ts`: pure `shouldSend(last, next, now)` → true after 5 s or > 10 m, else false.
+7. `useFrameFreshness.test.ts` (fake timers): `LIVE` only while last frame < 2 s old.
+8. `phonePublisher.test.ts` (fake `RTCPeerConnection` and socket): sends an offer on `peer-joined`; on `failed` re-offers with `iceRestart: true` up to 3 times, then reports failure; sender max bitrate set.
+9. `Capture.test.tsx`: when `isSecureContext` is false, shows the "not secure" message and no camera UI; camera permission denied shows instructions; GPS unavailable does not block the stream state.
+10. `ConnectPhoneCard.test.tsx`: shows QR, code, URL and countdown; switches to the video panel when the session becomes `paired`.
+
 ## Exit checks
-- [ ] pytest: token works once; reuse → 410; expired → 410; 6th wrong code → `failed`; telemetry wrong secret → 403; after end → 403; signal phone socket without auth closed; viewer socket from a LAN address rejected; messages never cross sessions.
-- [ ] Manual with founder, internet off: phone scans QR on the hotspot, video appears on the laptop, `LIVE` shown; locking the phone screen turns it to reconnecting/offline within a few seconds; Stop session ends it on both sides.
-- [ ] `npm run typecheck`, `npm run build`, `uv run pytest` pass.
+- [ ] All tests above written first and passing (`uv run pytest`, `npm test`; tails only).
+- [ ] Manual with founder, internet off: phone scans the QR on the hotspot, video appears on the laptop, `LIVE` shown; locking the phone screen turns it to reconnecting/offline within a few seconds; Stop session ends it on both sides.
+- [ ] `npm run typecheck`, `npm run build` pass.

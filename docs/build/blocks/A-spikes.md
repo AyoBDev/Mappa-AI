@@ -2,6 +2,8 @@
 
 Hours 0–2. No internet needed. Two throwaway experiments that decide the rest of the build. Keep spike code in `spikes/` (committed, but not imported by the app).
 
+**TDD exemption:** spikes are throwaway experiments, so they are not test-driven. Nothing from `spikes/` may be copied into the app without being rebuilt test-first in its own block.
+
 ## A1. Model benchmark
 
 Create `server/scripts/benchmark_model.py`:

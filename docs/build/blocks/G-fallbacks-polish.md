@@ -2,6 +2,13 @@
 
 Hours 13.5–15.
 
+## Tests first
+1. `prerecordedSource.test.ts`: implements `VideoSource`; status and label `PRERECORDED DEMO CLIP` while active; reports unavailable when the clip is missing.
+2. `VideoPanel.test.tsx`: the clip option is disabled with the "Add a real clip" message when missing; the label stays visible the whole time the clip source is active.
+3. pytest: a session with `transport=prerecorded` produces captures with `source_type=prerecorded_clip` (extend `test_capture.py`).
+4. `Demo.test.tsx`: reset button disabled until exactly `RESET DEMO` is typed; "Also delete my live captures" is unchecked by default; health failures show plain "fail" wording.
+5. Relay tests from `D-pairing-video.md` if the relay is built in this block.
+
 ## G1. Prerecorded clip source (always build)
 - `src/features/stream/prerecordedSource.ts` implements `VideoSource` with a looping `<video src="/demo/clip.mp4" muted playsinline>`.
 - Selectable from `/demo` and from the video panel ("Use prerecorded clip"). Label `PRERECORDED DEMO CLIP` permanently while active. Sessions using it get `transport=prerecorded`; their captures get `source_type=prerecorded_clip`.
@@ -31,6 +38,6 @@ Checklist from `/api/health` with plain pass/fail words: model ready (and warm: 
 - `DECISIONS.md`: make sure every block's decisions are there.
 
 ## Exit checks
-- [ ] `npm run typecheck && npm run build && npm test` and `uv run pytest -q` all green (show only tails).
+- [ ] Tests above written first; `npm run typecheck && npm run build && npm test` and `uv run pytest` all green (tails only).
 - [ ] With Wi-Fi off, the clip source runs and produces real AI results.
 - [ ] README steps followed literally on a fresh terminal start the app.

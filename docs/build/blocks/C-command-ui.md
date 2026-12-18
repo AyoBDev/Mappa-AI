@@ -36,12 +36,22 @@ Hours 4–6. Builds every desktop screen against the Block B API, using seed dat
 ## Detail page `/observations/:id`
 Everything in the drawer, plus prompt set id/version, model provider/version/device, and the four lenses as tabs.
 
+## Tests first (vitest + Testing Library, written before each component)
+1. `dataSource.api.test.ts` (fake `fetch`): valid responses parse into typed objects; a malformed response rejects with a typed validation error; API error bodies become typed errors with `requestId`.
+2. `StatusPill.test.tsx`: exact wording for each state; an offline state never renders the text `LIVE`.
+3. `ObservationList.test.tsx`: synthetic items show the `DEMO / SYNTHETIC` tag; real items do not; newest first.
+4. `ReviewButtons.test.tsx`: Correct cannot be submitted until a class is chosen; each action calls `DataSource.review` with the right payload; optional note passed through.
+5. `ReviewHistory.test.tsx`: renders rows in order with previous → new state.
+6. `DomainLensPanel.test.tsx`: switching domain changes relevance/workflow text; the observation ID shown stays the same; `cannotConclude` items are visible.
+7. `AskMappaCard.test.tsx`: chip click sends its question; answer shows cited IDs as links and limitations; the "built only from stored records" label is present.
+8. `MappaMap.test.tsx` (mock `maplibre-gl`): when the map errors, "Map unavailable" shows and the observation list still renders.
+9. `config.test.ts`: missing or invalid env values fall back to documented defaults.
+
 ## Exit checks
-- [ ] With FastAPI running and Wi-Fi off: `/command` shows 5 synthetic pins on the Ilorin offline map, each tagged `DEMO / SYNTHETIC`.
-- [ ] Review a seed observation; history row appears; refresh keeps it.
-- [ ] Switching domain tabs changes the lens panel text; the observation ID shown does not change.
-- [ ] Ask chips return grounded answers with clickable IDs.
-- [ ] Layout checked at 1280 and 1440 widths.
+- [ ] All tests above written first and passing (`npm test 2>&1 | tail -20`).
+- [ ] Manual, FastAPI running, Wi-Fi off: `/command` shows 5 synthetic pins on the offline Ilorin map, each tagged `DEMO / SYNTHETIC`.
+- [ ] Manual: review a seed observation; history row appears; refresh keeps it.
+- [ ] Manual: layout checked at 1280 and 1440 widths.
 - [ ] `npm run typecheck` and `npm run build` pass.
 
 ## Do not

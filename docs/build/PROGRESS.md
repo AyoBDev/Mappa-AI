@@ -4,22 +4,22 @@ The agent updates this file at the end of every block. Keep it short: it is read
 
 ## Kickoff prompt (founder pastes this to start each session)
 
-> You are building Mappa. Read `docs/build/CORE.md`, then `docs/build/PROGRESS.md`, then only the block file for the next block listed under "Next" below. Do only that block, following CORE §1 (session protocol and output hygiene). When its exit checks pass, update PROGRESS.md and DECISIONS.md, commit, and stop with a short report of what passed, what did not, and anything I need to do.
+> You are building Mappa. Read `docs/build/CORE.md`, then `docs/build/PROGRESS.md`, then only the block file for the next block listed under "Next" below. Do only that block, following CORE §1: session protocol, test-driven development (write each test from the block's Tests first list, see it fail, then make it pass, then refactor) and output hygiene. When its exit checks pass, update PROGRESS.md and DECISIONS.md, commit, and stop with a short report of what passed, what did not, and anything I need to do.
 
 ## Status
 
-| Block | Status | Date | Notes |
-|---|---|---|---|
-| 0 Downloads | not started | | Laptop was offline on 18 Dec 2026 (`brew` could not resolve hosts). |
-| A Spikes | not started | | |
-| B Backend | not started | | |
-| C Command UI | not started | | |
-| D Pairing + video | not started | | |
-| E Live AI | not started | | |
-| F Capture | not started | | |
-| G Fallbacks + polish | not started | | |
-| H Rehearsal + recording | not started | | |
-| I Showcase + submit | not started | | |
+| Block | Status | Date | Tests (written / passing) | Notes |
+|---|---|---|---|---|
+| 0 Downloads | not started | | harness only | Laptop was offline on 18 Dec 2026 (`brew` could not resolve hosts). |
+| A Spikes | not started | | exempt (spike) | |
+| B Backend | not started | |  | |
+| C Command UI | not started | |  | |
+| D Pairing + video | not started | |  | |
+| E Live AI | not started | |  | |
+| F Capture | not started | |  | |
+| G Fallbacks + polish | not started | |  | |
+| H Rehearsal + recording | not started | |  | |
+| I Showcase + submit | not started | |  | |
 
 Statuses: `not started` · `in progress` · `done` · `done with gaps` (list them) · `skipped` (say why).
 
@@ -51,4 +51,4 @@ _(agent appends)_
 _(agent appends anything found that belongs to a later block)_
 
 ## Session log
-_(agent appends: date, block, outcome, where it stopped)_
+_(agent appends: date, block, outcome, tests written / first red seen / passing, where it stopped)_

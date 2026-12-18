@@ -21,8 +21,16 @@ Hours 9.5–12. Connects the desktop video to the vision endpoint and shows real
 - Switching domain changes the prompts for the next tick only; existing results stay as they were.
 - The AI view never draws boxes over the live video. Only over the exact frame that was analysed.
 
+## Tests first (vitest, written before each module)
+1. `bboxMapping.test.ts`: wide frame in a tall canvas and tall frame in a wide canvas (letterboxing); full-frame box maps to the content area; values outside 0..1 are rejected.
+2. `frameSampler.test.ts` (fake timers, fake frame element): calls `infer` at the configured interval; skips a tick (calls `onSkip`) while a request is in flight; never queues; the blob passed to `onResult` is the exact one sent; `"busy"` counts as a skip, not an error; `stop()` stops ticks.
+3. `inferClient.test.ts` (fake `fetch`): 200 → parsed `InferenceResult`; 429 → `"busy"`; invalid body → typed error.
+4. `useLiveVision.test.ts`: status goes `offline` when inference fetch fails and back to `ready` on success; switching domain changes prompts for the next call only; old object URLs revoked.
+5. `EventTimeline.test.tsx`: consecutive identical labels collapse with a count; max 50 rows; shows "model score", never "probability" or "confidence".
+6. `AIViewPanel.test.tsx`: empty result shows "No supported detections on this analysed frame"; caption shows latency, model and device; `not_configured` shows `AI VISION NOT CONFIGURED` and no boxes; clicking a box selects that detection.
+
 ## Exit checks
-- [ ] vitest: `mapBBoxToCanvas` with letterboxing (wide and tall frames); sampler skips a tick while a request is in flight; sampler sends at the configured interval (fake timers).
+- [ ] All tests above written first and passing (`npm test 2>&1 | tail -20`).
 - [ ] Manual with founder: point the phone at a printed road photo; real boxes appear in the AI view within ~2 s; latency and model shown.
-- [ ] Stop the FastAPI server mid-stream: video continues, `AI VISION OFFLINE` shown; restart → recovers.
-- [ ] `npm run typecheck`, `npm run build`, `npm test` pass.
+- [ ] Manual: stop the FastAPI server mid-stream; video continues, `AI VISION OFFLINE` shown; restart → recovers.
+- [ ] `npm run typecheck`, `npm run build` pass.
