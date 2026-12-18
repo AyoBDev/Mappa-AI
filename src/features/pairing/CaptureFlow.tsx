@@ -7,6 +7,7 @@ import { useCaptureFlow, type CaptureFlow as Flow, type GpsState } from "./useCa
 
 export const NOT_SECURE_MESSAGE =
   "This page is not secure, so the camera cannot open. Trust the laptop certificate (see setup).";
+export const SESSION_ENDED_MESSAGE = "Session ended. Ask for a new code.";
 const PRIVACY_NOTE =
   "Camera only, no audio. Your location is shared so observations land on the map. Video is not recorded.";
 const COORDINATE_DECIMALS = 5;
@@ -142,6 +143,13 @@ function View({ flow }: { flow: Flow }) {
       );
     case "active":
       return <ActiveView flow={flow} />;
+    case "ended":
+      return (
+        <Card className="flex flex-col gap-3">
+          <CardTitle>{SESSION_ENDED_MESSAGE}</CardTitle>
+          <p className="type-body">The camera and location are off. You can close this page.</p>
+        </Card>
+      );
     case "stopped":
       return (
         <Card className="flex flex-col gap-3">

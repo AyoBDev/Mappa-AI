@@ -6,7 +6,7 @@ import { shouldSend, type SentFix } from "@/features/stream/telemetryThrottle";
 import type { CaptureDeps, GpsFix } from "./captureDeps";
 import type { PairCredential } from "./sessionApi";
 
-export type FlowPhase = "insecure" | "intro" | "joining" | "pair_failed" | "active" | "stopped";
+export type FlowPhase = "insecure" | "intro" | "joining" | "pair_failed" | "active" | "stopped" | "ended";
 export type CameraState = "starting" | "on" | "paused" | "denied" | "error";
 export type GpsState = "acquiring" | "located" | "low_accuracy" | "unavailable";
 
@@ -41,6 +41,8 @@ export const CAMERA_DENIED_INSTRUCTIONS =
   "On Android Chrome, tap the lock icon by the address, open Site settings and allow Camera. " +
   "Then tap Try again.";
 
+const SECRET_REFUSED_STATUS = 403;
+
 function errorMessage(error: unknown, fallback: string): string {
   return error instanceof ApiError ? error.message : fallback;
 }
@@ -60,9 +62,22 @@ function gpsStateFor(fix: GpsFix): GpsState {
 
 const NO_FIX: GpsView = { state: "acquiring", fix: null, reason: null };
 
-/** The phone page's behaviour: pair, open the camera, publish video, track GPS, send positions. */
+/** Only a link token (not a typed code) can be remembered: the token names the stored entry. */
+function linkTokenOf(credential: PairCredential): string | null {
+  return "token" in credential ? credential.token : null;
+}
+
+/**
+ * The phone page's behaviour: pair, open the camera, publish video, track GPS, send positions.
+ * A page reload with a remembered session skips pairing (the one-use link is already spent).
+ */
 export function useCaptureFlow(credential: PairCredential, deps: CaptureDeps): CaptureFlow {
-  const [phase, setPhase] = useState<FlowPhase>(() => (deps.canUseCamera() ? "intro" : "insecure"));
+  const linkToken = linkTokenOf(credential);
+  const [rememberedSession] = useState(() => (linkToken ? deps.resumeStore.load(linkToken) : null));
+  const [phase, setPhase] = useState<FlowPhase>(() => {
+    if (!deps.canUseCamera()) return "insecure";
+    return rememberedSession ? "joining" : "intro";
+  });
   const [pairError, setPairError] = useState<string | null>(null);
   const [camera, setCamera] = useState<CameraState>("starting");
   const [cameraProblem, setCameraProblem] = useState<string | null>(null);
@@ -79,7 +94,10 @@ export function useCaptureFlow(credential: PairCredential, deps: CaptureDeps): C
   const releaseScreen = useRef<(() => void) | null>(null);
   const lastSent = useRef<SentFix | null>(null);
   const stopped = useRef(false);
-  const stopRef = useRef<() => void>(() => {});
+  // Bumped on every teardown, so a camera request that was already running when the page was torn
+  // down (React mounts effects twice in development) does not publish for a page that is gone.
+  const runId = useRef(0);
+  const finishRef = useRef<(finalPhase: "stopped" | "ended") => void>(() => {});
 
   const sendPosition = useCallback(
     (fix: GpsFix) => {
@@ -96,8 +114,10 @@ export function useCaptureFlow(credential: PairCredential, deps: CaptureDeps): C
           ...(fix.accuracyM !== null && { accuracyM: fix.accuracyM }),
           ...(fix.headingDeg !== null && { headingDeg: fix.headingDeg }),
         })
-        .catch(() => {
-          // The next fix tries again. A missed point is not worth interrupting the person for.
+        .catch((error: unknown) => {
+          // A refused secret means the laptop ended this session; anything else is worth a retry
+          // on the next fix, and a missed point is not worth interrupting the person for.
+          if (error instanceof ApiError && error.status === SECRET_REFUSED_STATUS) finishRef.current("ended");
         });
     },
     [deps],
@@ -117,6 +137,7 @@ export function useCaptureFlow(credential: PairCredential, deps: CaptureDeps): C
   const startCamera = useCallback(async () => {
     const paired = session.current;
     if (!paired) return;
+    const startedInRun = runId.current;
     setCamera("starting");
     setCameraProblem(null);
     let opened: MediaStream;
@@ -133,7 +154,7 @@ export function useCaptureFlow(credential: PairCredential, deps: CaptureDeps): C
       }
       return;
     }
-    if (stopped.current) {
+    if (stopped.current || runId.current !== startedInRun) {
       opened.getTracks().forEach((track) => track.stop());
       return;
     }
@@ -146,7 +167,7 @@ export function useCaptureFlow(credential: PairCredential, deps: CaptureDeps): C
       stream: opened,
       onStatusChange: (status) => {
         // "stopped" that the person did not ask for means the laptop ended the session.
-        if (status === "stopped" && !stopped.current) stopRef.current();
+        if (status === "stopped" && !stopped.current) finishRef.current("stopped");
         setStreamStatus(status);
         setStreamProblem(status === "failed" ? (created.failureMessage ?? PUBLISHER_FAILED_MESSAGE) : null);
       },
@@ -156,6 +177,13 @@ export function useCaptureFlow(credential: PairCredential, deps: CaptureDeps): C
     created.start();
     setCamera("on");
   }, [deps]);
+
+  const beginCapture = useCallback(async () => {
+    setPhase("active");
+    releaseScreen.current = deps.keepScreenOn();
+    startGps();
+    await startCamera();
+  }, [deps, startCamera, startGps]);
 
   const join = useCallback(async () => {
     setPhase("joining");
@@ -167,28 +195,41 @@ export function useCaptureFlow(credential: PairCredential, deps: CaptureDeps): C
       setPhase("pair_failed");
       return;
     }
-    setPhase("active");
-    releaseScreen.current = deps.keepScreenOn();
-    startGps();
-    await startCamera();
-  }, [credential, deps, startCamera, startGps]);
+    if (linkToken) deps.resumeStore.save(linkToken, session.current);
+    await beginCapture();
+  }, [beginCapture, credential, deps, linkToken]);
+
+  const resume = useCallback(
+    (remembered: NonNullable<typeof rememberedSession>) => {
+      session.current = remembered;
+      return beginCapture();
+    },
+    [beginCapture],
+  );
 
   const teardown = useCallback(() => {
     stopped.current = true;
+    runId.current += 1;
     publisher.current?.stop();
     cameraStream.current?.getTracks().forEach((track) => track.stop());
     stopGps.current?.();
     releaseScreen.current?.();
   }, []);
 
-  const stop = useCallback(() => {
-    teardown();
-    setStream(null);
-    setStreamStatus("stopped");
-    setPhase("stopped");
-  }, [teardown]);
+  /** The session is over, so forget it: a reload must not rejoin it. */
+  const finish = useCallback(
+    (finalPhase: "stopped" | "ended") => {
+      if (linkToken) deps.resumeStore.clear(linkToken);
+      teardown();
+      setStream(null);
+      setStreamStatus("stopped");
+      setPhase(finalPhase);
+    },
+    [deps, linkToken, teardown],
+  );
 
-  stopRef.current = stop;
+  finishRef.current = finish;
+  const stop = useCallback(() => finish("stopped"), [finish]);
 
   const togglePause = useCallback(() => {
     const track = cameraStream.current?.getVideoTracks()[0];
@@ -200,8 +241,9 @@ export function useCaptureFlow(credential: PairCredential, deps: CaptureDeps): C
   // React may run this effect twice in development (mount, clean up, mount), so re-arm on mount.
   useEffect(() => {
     stopped.current = false;
+    if (rememberedSession) void resume(rememberedSession);
     return teardown;
-  }, [teardown]);
+  }, [teardown, resume, rememberedSession]);
 
   return {
     phase,

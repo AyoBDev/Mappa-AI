@@ -9,6 +9,7 @@ import { createPhonePublisher, type PhonePublisher, type PublisherStatus } from 
 import { describeDevice } from "@/features/stream/phone/describeDevice";
 import { requestScreenWakeLock } from "@/features/stream/phone/wakeLock";
 import { iceServersFromUrls, signalUrl } from "@/features/stream/signalling";
+import { createResumeStore, type ResumeStore } from "./resumeStore";
 import { pairPhone, sendTelemetry, type PairCredential, type TelemetryPayload } from "./sessionApi";
 
 export interface GpsFix {
@@ -36,6 +37,8 @@ export interface CaptureDeps {
   sendTelemetry(sessionId: string, phoneSecret: string, point: TelemetryPayload): Promise<void>;
   /** Keeps the screen on; returns a function that lets it sleep again. */
   keepScreenOn(): () => void;
+  /** Remembers the paired session so a reload of the page can rejoin it. */
+  resumeStore: ResumeStore;
   deviceLabel(): string;
   nowMs(): number;
 }
@@ -90,6 +93,7 @@ export function createBrowserCaptureDeps(): CaptureDeps {
     watchPosition: watchBrowserPosition,
     sendTelemetry: (sessionId, phoneSecret, point) => sendTelemetry(sessionId, phoneSecret, point),
     keepScreenOn: requestScreenWakeLock,
+    resumeStore: createResumeStore(window.sessionStorage),
     deviceLabel: () => describeDevice(navigator.userAgent),
     nowMs: () => Date.now(),
   };

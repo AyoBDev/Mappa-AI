@@ -81,3 +81,13 @@ One entry per decision: date, block, what, why.
 
 1. **Resolve classes on the main thread.** `TransformersAdapter.start()` now calls `resolve_model_classes()` (imports torch and the transformers classes) on the calling thread, then starts the loader thread, which only runs the slow `from_pretrained()`. transformers resolves attributes lazily, and doing that in the background thread while the app started once raised `ImportError: cannot import name 'AutoModelForZeroShotObjectDetection'`.
 2. **Honest failure.** If resolving or loading fails, status is `error` and `/api/health` returns `vision.reason` (for example `OSError: ...`). `reason` is omitted when there is no failure. The UI maps `error` to AI VISION OFFLINE, never `ready`.
+
+## 2026-12-18, Phone resumes after a page reload (between Blocks D and E)
+
+**Build or adopt.** Nothing to adopt; a 60-line sessionStorage wrapper (`resumeStore.ts`).
+
+1. **What is stored.** After a successful pair with a link token, `{ sessionId, phoneSecret }` goes in `sessionStorage` under that token. It never goes in a URL. A typed six-digit code is not remembered (no token to key on).
+2. **Resume.** On load, a stored entry for this token skips pairing and starts GPS, camera, wake lock and the signalling publisher with the stored secret (the laptop sends `peer-joined` again, so the phone re-offers).
+3. **When it is forgotten.** The person taps Stop; the laptop ends the session (`bye`); or telemetry is refused with 403. The 403 case shows "Session ended. Ask for a new code." Closing or reloading the page keeps the entry.
+4. **Known limit.** The phone has no phone-authenticated "is this session alive" call, so an ended session is discovered by the first telemetry 403 (needs a GPS fix) or by the signalling socket being refused. Without a fix, the camera preview can show for a while on an ended session. Not fixed here.
+5. **A reused token with no stored entry** still gets 410 and the expired message.
