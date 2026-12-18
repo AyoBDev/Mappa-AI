@@ -19,6 +19,12 @@ Things automated tests cannot prove (real phone, real camera, real GPS, pixels).
 - [ ] **G4 QR from 1 m.** Scan the QR card from about a metre away.
 - [ ] **G5 README.** Follow the README demo-day steps literally on a fresh terminal.
 
+## Block U (U1 to U3): open, not done (session ran out of usage)
+
+- [ ] **U-a Layout.** `/command` at 1440x900 and 1280x800: stage, right column and Save card fit, no horizontal scroll, stage above the fold. Start with `./scripts/dev.sh`.
+- [ ] **U-b Phone/clip walk-through.** Boxes on the stage, live inset playing, select a box (frame holds), save, "Open in map" opens the drawer, switch back to Live Capture and the video still runs.
+- [ ] **U-c Wi-Fi off.** JetBrains Mono and icons still render.
+
 ## Earlier blocks still open
 
 - [ ] **Sampler catch-up (step 1b).** With live video, boxes follow the scene about once a second, not every 2 s. (Unit tested, not seen on a phone.)

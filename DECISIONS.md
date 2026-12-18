@@ -140,3 +140,10 @@ One entry per decision: date, block, what, why.
 - **Frame relay (G2) skipped:** WebRTC worked on the router in D, E2 and F; the clip is the fallback. Time-boxing rule applied.
 - **Capture after a reload:** `Command` now takes the session id from the connection hook (`sessionId`), not from `created`, which stays empty after a reload.
 
+## 2026-12-18 Block U (U1 to U3): icon library and mono font
+- **Feature:** icons for the new shell and Live Capture. The founder's design uses Material Symbols from Google's CDN, which cannot load offline.
+- **Options:** (a) `lucide-react`: MIT, about 1,500 icons, tree-shaken per icon, very active (weekly releases, large community), 2 px line style that matches CORE section 8, and the spec already names it for the lens icons (`Landmark`, `ShieldCheck`, `RadioTower`, `Siren`). (b) `@material-symbols/svg-400`: Apache 2.0, exact match to the design, but one SVG file per icon with no React wrapper, so we would need our own loader and the stroke weight differs from our 2 px rule. (c) Inline hand-drawn SVG: no dependency, but every icon is ours to draw and keep consistent.
+- **Choice:** `lucide-react`. Equivalents: radar `Radar`, videocam `Video`, map `Map`, layers `Layers`, restart_alt `RotateCcw`, add_location_alt `MapPinPlus`.
+- **Mono font:** `@fontsource/jetbrains-mono` (OFL, weight 500 only, imported locally, no Google Fonts link).
+- **Routing:** the shell owns the phone connection, live vision and active domain and renders the three workspaces through a nested `Outlet`, so switching tabs never recreates them.
+

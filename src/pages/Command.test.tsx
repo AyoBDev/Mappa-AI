@@ -5,8 +5,8 @@ import type { CaptureSessionStatus } from "@/lib/schemas";
 import { FakeVideoSource } from "@/test/fakeVideoSource";
 import { fakeMap } from "@/test/fakeMaplibre";
 import { makeDetail, makeObservation } from "@/test/fixtures";
-import { makeFakeDataSource, renderWithSource } from "@/test/render";
-import Command from "./Command";
+import { makeFakeDataSource } from "@/test/render";
+import { renderCommand } from "@/test/commandHarness";
 
 vi.mock("maplibre-gl", async () => (await import("@/test/fakeMaplibre")).fakeMaplibreModule());
 vi.mock("pmtiles", () => ({ Protocol: class { tile = vi.fn(); } }));
@@ -20,26 +20,30 @@ function setup(observations = seeds, route = "/command") {
     listObservations: async () => observations,
     getObservation: async (id) => makeDetail({ id, label: `synthetic item ${id}` }),
   });
-  return renderWithSource(<Command />, source, route);
+  return renderCommand({}, source, route);
 }
 
 beforeEach(() => fakeMap.reset());
 
 describe("Command header", () => {
-  it("shows the product name, four domain tabs and honest offline status pills", async () => {
+  // Changed deliberately (Block U): the header now carries the product name and three workspace
+  // tabs; the four domain tabs moved to the Domain Lenses workspace and the Live Capture select.
+  it("shows the product name, three workspaces and honest offline status pills", async () => {
     setup();
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Mappa · Infrastructure Intelligence");
-    expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["Government", "Insurance", "Telecom", "Emergency"]);
+    expect(screen.getByText("Mappa AI")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Live Field Stream");
+    expect(screen.getAllByRole("link", { name: /Live Capture|Map & Review|Domain Lenses/ })).toHaveLength(3);
     expect(screen.getByRole("status", { name: "Stream: STREAM OFFLINE" })).toBeInTheDocument();
     expect(screen.queryByText("LIVE")).toBeNull();
-    await screen.findAllByRole("button", { name: /synthetic item D-001/ });
+    await screen.findByText("DEMO MODE");
   });
 
-  it("enables Connect phone, and keeps Capture disabled until live AI exists", async () => {
+  // Changed deliberately (Block U): the Capture button became the inline Save observation card.
+  it("enables Connect phone, and keeps Save observation disabled until an analysed frame exists", async () => {
     setup();
     expect(screen.getByRole("button", { name: "Connect phone" })).toBeEnabled();
-    expect(screen.getByRole("button", { name: "Capture" })).toBeDisabled();
-    await screen.findAllByRole("button", { name: /synthetic item D-001/ });
+    expect(screen.getByRole("button", { name: "Save observation" })).toBeDisabled();
+    await screen.findByText("DEMO MODE");
   });
 
   it("shows DEMO MODE only while synthetic records are shown", async () => {
@@ -48,25 +52,26 @@ describe("Command header", () => {
   });
 
   it("does not show DEMO MODE for real records only", async () => {
-    setup([makeObservation({ id: "O-1", isSynthetic: false, label: "real item" })]);
-    await screen.findAllByRole("button", { name: /real item/ });
+    const { source } = setup([makeObservation({ id: "O-1", isSynthetic: false, label: "real item" })]);
+    await waitFor(() => expect(source.listObservations).toHaveBeenCalled());
+    await act(async () => {});
     expect(screen.queryByText("DEMO MODE")).toBeNull();
   });
 
   it("keeps the active domain in the URL query", async () => {
     setup(seeds, "/command?domain=telecom");
-    expect(screen.getByRole("tab", { name: "Telecom" })).toHaveAttribute("aria-selected", "true");
-    await screen.findAllByRole("button", { name: /synthetic item D-001/ });
+    expect(screen.getByRole("combobox", { name: "Active domain pack" })).toHaveValue("telecom");
+    await screen.findByText("DEMO MODE");
   });
 });
 
 describe("Command body", () => {
   it("is honest that video and AI are not connected yet", async () => {
     setup();
-    expect(screen.getByText(/No phone connected/)).toBeInTheDocument();
-    expect(screen.getByText(/AI view/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/No phone connected/).length).toBeGreaterThan(0);
+    expect(screen.getByRole("status", { name: /AI: / })).toBeInTheDocument();
     expect(screen.queryByText(/no hazards|safe/i)).toBeNull();
-    await screen.findAllByRole("button", { name: /synthetic item D-001/ });
+    await screen.findByText("DEMO MODE");
   });
 
   it("tells the operator what to do after a reload", async () => {
@@ -74,11 +79,11 @@ describe("Command body", () => {
     expect(
       screen.getByText("Reloaded? Click Connect phone and scan again. On the phone, tap Stop first."),
     ).toBeInTheDocument();
-    await screen.findAllByRole("button", { name: /synthetic item D-001/ });
+    await screen.findByText("DEMO MODE");
   });
 
   it("shows 5 synthetic pins, each tagged DEMO / SYNTHETIC, plus the list", async () => {
-    setup();
+    setup(seeds, "/command/map");
     await screen.findAllByRole("button", { name: /synthetic item D-001/ });
     const pins = screen.getAllByRole("button", { name: /DEMO \/ SYNTHETIC$/ });
     expect(pins).toHaveLength(5);
@@ -88,7 +93,7 @@ describe("Command body", () => {
   });
 
   it("opens the drawer when a pin is clicked, and closes it", async () => {
-    setup();
+    setup(seeds, "/command/map");
     await screen.findAllByRole("button", { name: /synthetic item D-003/ });
     const pin = screen.getAllByRole("button", { name: /synthetic item D-003.*DEMO \/ SYNTHETIC$/ })[0];
     fireEvent.click(pin);
@@ -99,14 +104,14 @@ describe("Command body", () => {
   });
 
   it("opens the drawer when a list item is clicked", async () => {
-    setup();
+    setup(seeds, "/command/map");
     const item = await screen.findByRole("button", { name: /D-002 .*Needs review/ });
     fireEvent.click(item);
     expect(await screen.findByRole("complementary", { name: "Observation details" })).toBeInTheDocument();
   });
 
   it("shows Map unavailable while the list keeps working", async () => {
-    setup();
+    setup(seeds, "/command/map");
     await screen.findAllByRole("button", { name: /synthetic item D-001/ });
     act(() => fakeMap.emit("error", { error: new Error("style") }));
     expect(screen.getByText("Map unavailable")).toBeInTheDocument();
@@ -119,12 +124,12 @@ describe("Command body", () => {
         throw new Error("Could not reach the Mappa server.");
       },
     });
-    renderWithSource(<Command />, source, "/command");
+    renderCommand({}, source, "/command/map");
     expect(await screen.findByText("Could not reach the Mappa server.")).toBeInTheDocument();
   });
 
   it("refreshes the list after a review in the drawer", async () => {
-    const { source } = setup();
+    const { source } = setup(seeds, "/command/map");
     fireEvent.click(await screen.findByRole("button", { name: /D-001 .*Needs review/ }));
     fireEvent.click(await screen.findByRole("button", { name: "Confirm" }));
     await waitFor(() => expect(source.listObservations).toHaveBeenCalledTimes(2));
@@ -170,7 +175,7 @@ describe("Command phone connection", () => {
       createViewerSource: vi.fn(() => source),
       nowMs: () => Date.now(),
     };
-    const view = renderWithSource(<Command phoneDeps={phoneDeps} />, makeFakeDataSource({ listObservations: async () => seeds }), "/command");
+    const view = renderCommand({ phoneDeps }, makeFakeDataSource({ listObservations: async () => seeds }), "/command");
     const pass = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
     return {
       ...view,
@@ -195,13 +200,13 @@ describe("Command phone connection", () => {
     expect(screen.getByRole("button", { name: "Connect phone" })).toBeDisabled();
   });
 
-  it("starts with the honest offline pills and nothing in the device card", async () => {
+  it("starts with the honest offline pills and no phone in the session card", async () => {
     const phone = setupPhone();
     await phone.pass(0);
 
     expect(screen.getByRole("status", { name: "Stream: STREAM OFFLINE" })).toBeInTheDocument();
     expect(screen.getByRole("status", { name: "GPS: GPS OFFLINE" })).toBeInTheDocument();
-    expect(screen.getByText("No device paired.")).toBeInTheDocument();
+    expect(screen.getByText(/Press Connect phone, then scan/)).toBeInTheDocument();
   });
 
   it("once the phone pairs, shows the video panel and the device, and LIVE only when frames arrive", async () => {
@@ -245,6 +250,8 @@ describe("Command phone connection", () => {
       lastTelemetry: { ...LAST_POINT, receivedAt: new Date(Date.now()).toISOString() },
     });
     await phone.pass(POLL_MS);
+    // The phone connection lives in the shell, so the map tab sees the same phone.
+    fireEvent.click(screen.getByRole("link", { name: "Map & Review" }));
 
     const deviceMarker = fakeMap.markers.find((marker) => marker.element.getAttribute("aria-label") === "Capture device position");
     expect(deviceMarker?.lngLat).toEqual([4.5421, 8.4966]);
@@ -256,6 +263,7 @@ describe("Command phone connection", () => {
     await phone.pass(0);
     phone.serverSays({ status: "paired", transport: "webrtc_local", deviceLabel: "Galaxy test" });
     await phone.pass(POLL_MS);
+    fireEvent.click(screen.getByRole("link", { name: "Map & Review" }));
 
     expect(fakeMap.markers.some((marker) => marker.element.getAttribute("aria-label") === "Capture device position")).toBe(false);
   });
@@ -271,26 +279,28 @@ describe("Command phone connection", () => {
       lastTelemetry: { ...LAST_POINT, receivedAt: new Date(Date.now()).toISOString() },
     });
     await phone.pass(POLL_MS);
+    // The phone connection lives in the shell, so the map tab sees the same phone.
+    fireEvent.click(screen.getByRole("link", { name: "Map & Review" }));
     await phone.pass(POLL_MS * 4);
 
     const deviceMarkers = fakeMap.markers.filter((marker) => marker.element.getAttribute("aria-label") === "Capture device position");
     expect(deviceMarkers).toHaveLength(1);
   });
 
-  it("Stop session puts the pills and the device card back to offline", async () => {
+  it("End session puts the pills and the session card back to offline", async () => {
     const phone = setupPhone();
     fireEvent.click(screen.getByRole("button", { name: "Connect phone" }));
     await phone.pass(0);
     phone.serverSays({ status: "paired", transport: "webrtc_local", deviceLabel: "Galaxy test" });
     await phone.pass(POLL_MS);
 
-    fireEvent.click(screen.getByRole("button", { name: "Stop session" }));
+    fireEvent.click(screen.getByRole("button", { name: "End session" }));
     await phone.pass(0);
 
     expect(phone.phoneDeps.endSession).toHaveBeenCalledWith("s-1");
     expect(screen.getByRole("status", { name: "Stream: STREAM OFFLINE" })).toBeInTheDocument();
     expect(screen.getByRole("status", { name: "GPS: GPS OFFLINE" })).toBeInTheDocument();
-    expect(screen.getByText("No device paired.")).toBeInTheDocument();
+    expect(screen.getByText(/Press Connect phone, then scan/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Connect phone" })).toBeEnabled();
   });
 });

@@ -1,6 +1,7 @@
 import { BrowserRouter, Link, Route, Routes } from "react-router-dom";
 import { DataSourceProvider } from "@/lib/DataSourceProvider";
 import Command from "@/pages/Command";
+import { commandChildRoutes } from "@/pages/command/commandRoutes";
 import Demo from "@/pages/Demo";
 import Design from "@/pages/Design";
 import Landing from "@/pages/Landing";
@@ -23,7 +24,9 @@ export function AppRoutes() {
   return (
     <Routes>
       <Route path="/" element={<Landing />} />
-      <Route path="/command" element={<Command />} />
+      <Route path="/command" element={<Command />}>
+        {commandChildRoutes}
+      </Route>
       <Route path="/observations/:id" element={<ObservationDetail />} />
       <Route path="/demo" element={<Demo />} />
       <Route path="/design" element={<Design />} />

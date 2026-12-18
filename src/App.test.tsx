@@ -26,10 +26,23 @@ describe("AppRoutes", () => {
     expect(screen.getByRole("link", { name: /Open command centre/ })).toHaveAttribute("href", "/command");
   });
 
-  it("/command is the command centre", async () => {
+  // Changed deliberately (Block U): /command is Live Capture; the list moved to /command/map.
+  it("/command is the command centre, opening on Live Capture", async () => {
     renderAt("/command");
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Mappa · Infrastructure Intelligence");
+    expect(screen.getByText("Mappa AI")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Live Field Stream");
+    await screen.findByText("DEMO MODE");
+  });
+
+  it("/command/map is Map & Review with the observation list", async () => {
+    renderAt("/command/map");
     await screen.findAllByRole("button", { name: /possible pothole/ });
+  });
+
+  it("/command/lenses is Domain Lenses & Ask AI inside the same shell", async () => {
+    renderAt("/command/lenses");
+    expect(screen.getByRole("navigation", { name: "Workspaces" })).toBeInTheDocument();
+    expect(await screen.findByText("Ask Mappa")).toBeInTheDocument();
   });
 
   it("/observations/:id is the detail page", async () => {

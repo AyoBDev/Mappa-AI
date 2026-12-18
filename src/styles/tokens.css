@@ -26,12 +26,22 @@
   --color-navy-deep: #0a1c29;
   --color-navy-soft: #1e4a69;
 
+  /* Semantic colours (founder decision, 18 Dec 2026, Block U). ONLY for save
+     success/failure banners and the End session button; status pills stay navy/lime/paper. */
+  --color-success: #15803d;
+  --color-success-soft: #dcfce7;
+  --color-warning: #b45309;
+  --color-warning-soft: #fef3c7;
+  --color-error: #b91c1c;
+  --color-error-soft: #fee2e2;
+
   /* Grid: navy @ 10% */
   --color-grid-line: #102c401a;
 
   /* ── Font families ──────────────────────────────────────── */
   --font-poster: "Poppins", ui-sans-serif, system-ui, sans-serif;
   --font-ui: "Urbanist Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
   /* ── Type scale (size / line-height / weight) ───────────── */
   /* Poster: Poppins */

@@ -59,6 +59,8 @@ export interface LiveVision {
   status: AIStatus;
   /** Why the model is offline, when the server said. */
   reason: string | null;
+  /** The server's last health report; null when it has not answered (never a stale one). */
+  health: HealthResponse | null;
   frame: AnalysedFrame | null;
   latencyMs: number | null;
   /** Newest first. */
@@ -118,6 +120,7 @@ export function useLiveVision(options: LiveVisionOptions): LiveVision {
   const deps = useMemo(() => ({ ...defaultDeps, ...depOverrides }), [depOverrides]);
 
   const [healthReport, setHealthReport] = useState<HealthReport>({ status: "loading", reason: null });
+  const [health, setHealth] = useState<HealthResponse | null>(null);
   const [outcome, setOutcome] = useState<InferenceOutcome | null>(null);
   const [frame, setFrame] = useState<AnalysedFrame | null>(null);
   const [latencyMs, setLatencyMs] = useState<number | null>(null);
@@ -130,11 +133,14 @@ export function useLiveVision(options: LiveVisionOptions): LiveVision {
 
   const checkHealth = useCallback(async () => {
     try {
-      const report = reportFromHealth(await deps.getHealth());
+      const latestHealth = await deps.getHealth();
+      const report = reportFromHealth(latestHealth);
+      setHealth(latestHealth);
       setHealthReport(report);
       // A reachable server clears an old "could not reach it"; other outcomes stay until a frame succeeds.
       if (report.status === "ready") setOutcome((current) => (current === "failed" ? null : current));
     } catch {
+      setHealth(null);
       setHealthReport({ status: "offline", reason: null });
     }
   }, [deps]);
@@ -214,6 +220,7 @@ export function useLiveVision(options: LiveVisionOptions): LiveVision {
   return {
     status: deriveStatus(healthReport, outcome),
     reason: healthReport.reason,
+    health,
     frame,
     latencyMs,
     events,

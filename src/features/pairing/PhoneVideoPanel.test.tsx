@@ -13,6 +13,7 @@ function connection(overrides: Partial<PhoneConnection>): PhoneConnection {
     sessionId: "s-1",
     streamStatus: "connected",
     framesAreFresh: true,
+    framesPerSecond: null,
     clipAvailable: true,
     pill: "live",
     nowMs: 0,

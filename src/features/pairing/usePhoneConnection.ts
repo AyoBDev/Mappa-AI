@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { StatusState } from "@/components/ui";
 import { SESSION_POLL_INTERVAL_MS } from "@/features/stream/constants";
 import { streamPillState } from "@/features/stream/streamPill";
-import { useFrameFreshness } from "@/features/stream/useFrameFreshness";
+import { useFrameStats } from "@/features/stream/useFrameFreshness";
 import type { StreamStatus, VideoSource } from "@/features/stream/videoSource";
 import { ApiError } from "@/lib/api";
 import type { CaptureSessionCreated, CaptureSessionStatus } from "@/lib/schemas";
@@ -39,6 +39,8 @@ export interface PhoneConnection {
   sessionId: string | null;
   streamStatus: StreamStatus;
   framesAreFresh: boolean;
+  /** Frames per second measured from real frame arrivals; null while it cannot be measured. */
+  framesPerSecond: number | null;
   /** Whether the prerecorded clip can be used: null while checking, false when missing or unsupported. */
   clipAvailable: boolean | null;
   /** The stream pill wording: LIVE only while frames are really arriving. */
@@ -253,7 +255,7 @@ export function usePhoneConnection(deps: PhoneConnectionDeps): PhoneConnection {
   }, [deps]);
 
   const frameElement = source?.getFrameElement();
-  const framesAreFresh = useFrameFreshness(frameElement instanceof HTMLVideoElement ? frameElement : null);
+  const { fresh: framesAreFresh, framesPerSecond } = useFrameStats(frameElement instanceof HTMLVideoElement ? frameElement : null);
 
   useEffect(() => {
     if (framesAreFresh) setHasBeenLive(true);
@@ -267,6 +269,7 @@ export function usePhoneConnection(deps: PhoneConnectionDeps): PhoneConnection {
     sessionId,
     streamStatus,
     framesAreFresh,
+    framesPerSecond,
     clipAvailable,
     pill: source ? streamPillState(streamStatus, framesAreFresh, hasBeenLive, source.kind) : "stream_offline",
     nowMs,

@@ -8,8 +8,9 @@ import { FakeVideoSource } from "@/test/fakeVideoSource";
 import { fakeMap } from "@/test/fakeMaplibre";
 import { makeObservation } from "@/test/fixtures";
 import { makeDetection, makeInferenceResult } from "@/test/fakeVision";
-import { makeFakeDataSource, renderWithSource } from "@/test/render";
-import Command from "./Command";
+import { renderCommand } from "@/test/commandHarness";
+import { makeFakeDataSource } from "@/test/render";
+import { stubElementSize } from "@/test/stubElementSize";
 
 vi.mock("maplibre-gl", async () => (await import("@/test/fakeMaplibre")).fakeMaplibreModule());
 vi.mock("pmtiles", () => ({ Protocol: class { tile = vi.fn(); } }));
@@ -33,6 +34,8 @@ function health(status: HealthResponse["vision"]["status"]): HealthResponse {
 function setup(visionOverrides: Partial<LiveVisionDeps> = {}) {
   vi.useFakeTimers();
   vi.setSystemTime(STARTED);
+  // jsdom has no layout: tell the stage it is 640 x 360 pixels, or no boxes are drawn.
+  stubElementSize(640, 360);
   const source = new FakeVideoSource();
   source.setResolution(1280, 720);
   const status: CaptureSessionStatus = {
@@ -66,7 +69,7 @@ function setup(visionOverrides: Partial<LiveVisionDeps> = {}) {
     ...visionOverrides,
   };
   const dataSource = makeFakeDataSource({ listObservations: async () => [makeObservation()] });
-  const view = renderWithSource(<Command phoneDeps={phoneDeps} visionDeps={visionDeps} />, dataSource, "/command");
+  const view = renderCommand({ phoneDeps, visionDeps }, dataSource, "/command");
   const pass = (ms: number) =>
     act(async () => {
       await vi.advanceTimersByTimeAsync(ms);
@@ -89,15 +92,17 @@ function setup(visionOverrides: Partial<LiveVisionDeps> = {}) {
 }
 
 beforeEach(() => fakeMap.reset());
-afterEach(() => vi.useRealTimers());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
 
 describe("Command live AI", () => {
   it("shows the model's real status in the header", async () => {
     const page = setup();
     await page.pass(0);
 
-    const header = screen.getByRole("banner");
-    expect(within(header).getByRole("status", { name: "AI: AI VISION READY" })).toBeInTheDocument();
+    expect(screen.getByRole("status", { name: "AI: AI VISION READY" })).toBeInTheDocument();
   });
 
   it("shows AI VISION OFFLINE when the model cannot be reached, never READY", async () => {
@@ -108,8 +113,7 @@ describe("Command live AI", () => {
     });
     await page.pass(0);
 
-    const header = screen.getByRole("banner");
-    expect(within(header).getByRole("status", { name: "AI: AI VISION OFFLINE" })).toBeInTheDocument();
+    expect(screen.getByRole("status", { name: "AI: AI VISION OFFLINE" })).toBeInTheDocument();
     expect(screen.queryByRole("status", { name: "AI: AI VISION READY" })).toBeNull();
   });
 
@@ -117,7 +121,7 @@ describe("Command live AI", () => {
     const page = setup({ getHealth: vi.fn(async () => ({ ...health("error"), vision: { ...health("error").vision, reason: "OSError: no weights" } })) });
     await page.pass(0);
 
-    expect(within(screen.getByRole("banner")).getByRole("status", { name: "AI: AI VISION OFFLINE" })).toBeInTheDocument();
+    expect(screen.getByRole("status", { name: "AI: AI VISION OFFLINE" })).toBeInTheDocument();
     expect(screen.getByText("OSError: no weights")).toBeInTheDocument();
   });
 
@@ -126,7 +130,8 @@ describe("Command live AI", () => {
     await page.pass(FRAME_INTERVAL_MS * 3);
 
     expect(page.visionDeps.inferFrame).not.toHaveBeenCalled();
-    expect(screen.getByText("Nothing is analysed until a video stream is running.")).toBeInTheDocument();
+    expect(screen.getAllByText(/No phone connected/).length).toBeGreaterThan(0);
+    expect(screen.queryByRole("img", { name: "Analysed frame" })).toBeNull();
   });
 
   it("shows the boxes the model returned on the analysed frame, and the event in the timeline", async () => {
@@ -140,14 +145,15 @@ describe("Command live AI", () => {
       expect.objectContaining({ domainPackId: "government", captureSessionId: "s-1" }),
     );
     expect(screen.getByRole("img", { name: "Analysed frame" })).toHaveAttribute("src", "blob:analysed");
-    expect(screen.getByText("Analysed 0.0 s ago · 640 ms · grounding-dino-tiny · mps")).toBeInTheDocument();
+    expect(screen.getByText("AI · 640 ms · analysed 0.0 s ago")).toBeInTheDocument();
+    // Honesty rule 2: the model and device are on every AI result, not only in the header.
+    expect(screen.getByText("Model grounding-dino-tiny · mps · scores are model scores, not probabilities")).toBeInTheDocument();
     expect(
       screen.getByText(
         "Looking for: pothole, street light · Road users: person, car, truck, bus, motorcycle, tricycle",
       ),
     ).toBeInTheDocument();
-    const timeline = screen.getByText("Event timeline").closest("div")!.parentElement!;
-    expect(within(timeline).getByText(/model score 0\.42/)).toBeInTheDocument();
+    expect(within(screen.getByRole("region", { name: "Event timeline" })).getByText(/model score 0\.42/)).toBeInTheDocument();
   });
 
   it("says no supported detections when the model returned none", async () => {
@@ -181,10 +187,10 @@ describe("Command live AI", () => {
 
     await page.secondOfVideo();
 
-    expect(within(screen.getByRole("banner")).getByRole("status", { name: "AI: AI VISION OFFLINE" })).toBeInTheDocument();
-    expect(within(screen.getByRole("banner")).getByRole("status", { name: "Stream: LIVE" })).toBeInTheDocument();
+    expect(screen.getByRole("status", { name: "AI: AI VISION OFFLINE" })).toBeInTheDocument();
+    expect(screen.getByRole("status", { name: "Stream: LIVE" })).toBeInTheDocument();
     expect(page.source.stop).not.toHaveBeenCalled();
-    expect(screen.getByTestId("video-slot").querySelector("video")).not.toBeNull();
+    expect(screen.getByTestId("live-inset").querySelector("video")).not.toBeNull();
   });
 
   it("recovers by itself when the server comes back", async () => {
@@ -195,11 +201,11 @@ describe("Command live AI", () => {
     const page = setup({ inferFrame });
     await page.goLive();
     await page.secondOfVideo();
-    expect(within(screen.getByRole("banner")).getByRole("status", { name: "AI: AI VISION OFFLINE" })).toBeInTheDocument();
+    expect(screen.getByRole("status", { name: "AI: AI VISION OFFLINE" })).toBeInTheDocument();
 
     await page.secondOfVideo();
 
-    expect(within(screen.getByRole("banner")).getByRole("status", { name: "AI: AI VISION READY" })).toBeInTheDocument();
+    expect(screen.getByRole("status", { name: "AI: AI VISION READY" })).toBeInTheDocument();
   });
 
   it("uses the newly chosen domain from the next frame on", async () => {
@@ -207,7 +213,7 @@ describe("Command live AI", () => {
     await page.goLive();
     await page.secondOfVideo();
 
-    fireEvent.click(screen.getByRole("tab", { name: "Insurance" }));
+    fireEvent.change(screen.getByRole("combobox", { name: "Active domain pack" }), { target: { value: "insurance" } });
     await page.secondOfVideo();
 
     expect(page.visionDeps.inferFrame).toHaveBeenLastCalledWith(

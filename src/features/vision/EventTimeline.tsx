@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Button, Caption, Card, CardTitle } from "@/components/ui";
 import type { TimelineEvent } from "./useLiveVision";
 
@@ -46,11 +47,21 @@ function Row({ row, onCapture }: { row: TimelineRow; onCapture?: (event: Timelin
   );
 }
 
+interface EventTimelineProps {
+  events: TimelineEvent[];
+  onCapture?: (event: TimelineEvent) => void;
+  /** Show only this many rows until "Show all" is pressed. Without it every row is shown. */
+  collapsedRows?: number;
+}
+
 /** What the model found, newest first. Only things the model returned appear here. */
-export function EventTimeline({ events, onCapture }: { events: TimelineEvent[]; onCapture?: (event: TimelineEvent) => void }) {
-  const rows = collapseConsecutiveLabels(events).slice(0, MAX_TIMELINE_ROWS);
+export function EventTimeline({ events, onCapture, collapsedRows }: EventTimelineProps) {
+  const [expanded, setExpanded] = useState(false);
+  const allRows = collapseConsecutiveLabels(events).slice(0, MAX_TIMELINE_ROWS);
+  const canCollapse = collapsedRows !== undefined && allRows.length > collapsedRows;
+  const rows = canCollapse && !expanded ? allRows.slice(0, collapsedRows) : allRows;
   return (
-    <Card>
+    <Card role="region" aria-label="Event timeline">
       <CardTitle>Event timeline</CardTitle>
       {rows.length === 0 ? (
         <Caption>No events yet.</Caption>
@@ -60,6 +71,11 @@ export function EventTimeline({ events, onCapture }: { events: TimelineEvent[]; 
             <Row key={row.event.id} row={row} onCapture={onCapture} />
           ))}
         </ul>
+      )}
+      {canCollapse && (
+        <Button variant="ghost" size="sm" className="mt-2" onClick={() => setExpanded((current) => !current)}>
+          {expanded ? "Show fewer" : `Show all (${allRows.length})`}
+        </Button>
       )}
     </Card>
   );

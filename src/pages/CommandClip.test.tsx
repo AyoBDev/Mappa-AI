@@ -4,9 +4,9 @@ import type { PhoneConnectionDeps } from "@/features/pairing/usePhoneConnection"
 import type { CaptureSessionStatus, HealthResponse } from "@/lib/schemas";
 import { FakeVideoSource } from "@/test/fakeVideoSource";
 import { makeDetection, makeInferenceResult } from "@/test/fakeVision";
-import { makeFakeDataSource, renderWithSource } from "@/test/render";
+import { renderCommand } from "@/test/commandHarness";
+import { makeFakeDataSource } from "@/test/render";
 import { makeObservation } from "@/test/fixtures";
-import Command from "./Command";
 
 vi.mock("maplibre-gl", async () => (await import("@/test/fakeMaplibre")).fakeMaplibreModule());
 vi.mock("pmtiles", () => ({ Protocol: class { tile = vi.fn(); } }));
@@ -59,7 +59,7 @@ function setup({ clipIsAvailable = true, route = "/command" } = {}) {
     revokeObjectUrl: vi.fn(),
   };
   const dataSource = makeFakeDataSource({ listObservations: async () => [makeObservation()] });
-  renderWithSource(<Command phoneDeps={phoneDeps} visionDeps={visionDeps} />, dataSource, route);
+  renderCommand({ phoneDeps, visionDeps }, dataSource, route);
   const pass = (ms: number) =>
     act(async () => {
       await vi.advanceTimersByTimeAsync(ms);

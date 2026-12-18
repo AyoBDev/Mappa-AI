@@ -12,6 +12,7 @@ function idlePhone(overrides: Partial<PhoneConnection> = {}): PhoneConnection {
     sessionId: null,
     streamStatus: "idle",
     framesAreFresh: false,
+    framesPerSecond: null,
     clipAvailable: true,
     pill: "stream_offline",
     nowMs: 0,

@@ -5,7 +5,7 @@ import { Band } from "@/components/brand";
 export default function Landing() {
   return (
     <main className="bg-ground flex min-h-dvh flex-col items-start justify-center gap-8 px-edge py-edge">
-      <h1 className="type-headline font-poster text-navy">Mappa</h1>
+      <h1 className="type-headline font-poster text-navy">Mappa AI</h1>
       <Band>Connect a device. Observe the world.</Band>
       <p className="type-bubble-body max-w-xl font-poster text-navy">
         Infrastructure observations from a phone camera, checked by a person, on a map.
