@@ -7,6 +7,10 @@
 # The API is supervised on its own: if it dies it is restarted and Vite keeps running.
 # If Vite dies, everything stops.
 #
+# Vite runs with hot reload OFF (MAPPA_HOT_RELOAD=off): after a restart, Vite's page client would
+# reload the open page and wipe the laptop's live session. Edit code, then reload by hand.
+# Set MAPPA_HOT_RELOAD=on before running this script to get hot reload back.
+#
 # Overrides (used by the tests): LAN_IP_COMMAND, MAKE_CERT_COMMAND, CERT_DIR, MAPPA_LOG_DIR,
 # API_COMMAND, WEB_COMMAND, READY_CHECK_COMMAND, RESTART_DELAY_SECONDS, POLL_SECONDS,
 # MAX_API_RESTARTS, RESTART_WINDOW_SECONDS.
@@ -131,7 +135,7 @@ start_servers() {
   trap stop_servers EXIT INT TERM
   : >"$API_LOG"
   start_api
-  (exec bash -c "$WEB_COMMAND") >"$WEB_LOG" 2>&1 &
+  (MAPPA_HOT_RELOAD="${MAPPA_HOT_RELOAD:-off}" exec bash -c "$WEB_COMMAND") >"$WEB_LOG" 2>&1 &
   WEB_PID=$!
   echo "Starting the API and Vite. Logs: $API_LOG and $WEB_LOG"
   wait_until_ready || exit 1

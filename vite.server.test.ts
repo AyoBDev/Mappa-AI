@@ -37,4 +37,14 @@ describe("buildServerOptions", () => {
     expect(needsBasicSsl).toBe(true);
     expect(warn).toHaveBeenCalledWith(expect.stringContaining("scripts/make_cert.sh"));
   });
+
+  it("keeps hot reload on by default, for normal development", () => {
+    const { server } = buildServerOptions(CERT_DIR, filesystem({}), vi.fn());
+    expect(server.hmr).toBeUndefined();
+  });
+
+  it("can turn hot reload off, so a restarted dev server does not reload the open page", () => {
+    const { server } = buildServerOptions(CERT_DIR, filesystem({}), vi.fn(), { hotReload: false });
+    expect(server.hmr).toBe(false);
+  });
 });

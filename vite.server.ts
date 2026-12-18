@@ -16,7 +16,20 @@ export interface ServerBuild {
   needsBasicSsl: boolean;
 }
 
-export function buildServerOptions(certDir: string, files: CertFilesystem, warn: (message: string) => void): ServerBuild {
+export interface ServerBuildOptions {
+  /**
+   * False turns off Vite's hot-reload socket. Vite's page client reloads the whole page when that
+   * socket reconnects after a dev-server restart, which would wipe the laptop's live session.
+   */
+  hotReload?: boolean;
+}
+
+export function buildServerOptions(
+  certDir: string,
+  files: CertFilesystem,
+  warn: (message: string) => void,
+  { hotReload = true }: ServerBuildOptions = {},
+): ServerBuild {
   const certPath = `${certDir}/cert.pem`;
   const keyPath = `${certDir}/key.pem`;
   const hasCerts = files.exists(certPath) && files.exists(keyPath);
@@ -30,6 +43,7 @@ export function buildServerOptions(certDir: string, files: CertFilesystem, warn:
       port: DEV_SERVER_PORT,
       strictPort: true,
       https: hasCerts ? { cert: files.read(certPath), key: files.read(keyPath) } : undefined,
+      hmr: hotReload ? undefined : false,
       proxy: { "/api": { target: API_TARGET, ws: true, xfwd: true } },
     },
   };

@@ -12,6 +12,8 @@ const { server, needsBasicSsl } = buildServerOptions(
   CERT_DIR,
   { exists: existsSync, read: (path) => readFileSync(path, "utf8") },
   (message) => console.warn(`[mappa] ${message}`),
+  // scripts/dev.sh sets MAPPA_HOT_RELOAD=off for the demo (see vite.server.ts).
+  { hotReload: process.env.MAPPA_HOT_RELOAD !== "off" },
 );
 
 export default defineConfig({

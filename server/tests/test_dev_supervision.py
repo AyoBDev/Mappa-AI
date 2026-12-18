@@ -172,6 +172,17 @@ def test_when_vite_exits_everything_is_stopped(start_dev_script):
     assert "Vite stopped" in run.text()
 
 
+def test_vite_is_started_with_hot_reload_off_so_a_restart_does_not_reload_the_page(start_dev_script, tmp_path):
+    env_file = tmp_path / "web_env.txt"
+    web_stub = 'echo "$MAPPA_HOT_RELOAD" > ' + str(env_file) + '; echo $$ > {pid}; exec sleep 300'
+    run = start_dev_script(LONG_RUNNING_API, web_stub=web_stub)
+    run.pid_of(run.web_pid_file)
+
+    run.wait_for(env_file.exists, "the Vite stub to record its environment")
+
+    assert env_file.read_text().strip() == "off"
+
+
 def test_ctrl_c_stops_both_servers(start_dev_script):
     run = start_dev_script(LONG_RUNNING_API)
     api_pid = run.pid_of(run.api_pid_file)
