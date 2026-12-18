@@ -47,6 +47,7 @@ class Settings:
     cert_dir: Path = field(default_factory=lambda: REPO_ROOT / "certs")
     max_inference_side_px: int = MAX_INFERENCE_SIDE_PX
     seed_on_startup: bool = True
+    demo_photos_dir: Path = field(default_factory=lambda: REPO_ROOT / "public" / "demo" / "photos")
 
     @property
     def db_path(self) -> Path:

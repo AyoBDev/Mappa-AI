@@ -28,7 +28,7 @@ describe("AppRoutes", () => {
 
   it("/command is the command centre", async () => {
     renderAt("/command");
-    expect(screen.getByText("Mappa · Infrastructure Intelligence")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Mappa · Infrastructure Intelligence");
     await screen.findAllByRole("button", { name: /possible pothole/ });
   });
 

@@ -11,6 +11,14 @@ Things automated tests cannot prove (real phone, real camera, real GPS, pixels).
 - [ ] **F5 Review and persistence.** Confirm the observation. Refresh the page: it is still there and still Confirmed, with a history row. The four domain lenses show the same observation ID.
 - [ ] **F6 Failure.** Stop the API (not Vite) and try Save: the dialog says "Not saved: ..." and no pin or list row appears.
 
+## Block G: fallbacks and polish
+
+- [ ] **G1 Clip runs offline.** Put a clip you own at `public/demo/clip.mp4`. Turn Wi-Fi off, open `/command`, press Use prerecorded clip. Expect: `PRERECORDED DEMO CLIP` on the video, the pill says CLIP PLAYING (never LIVE), boxes appear from the real model, a capture saves as a prerecorded-clip observation.
+- [ ] **G2 Pre-flight.** Run `./scripts/dev.sh`, open `/demo`, press Run test inference. Expect every required row PASS, and a large phone URL.
+- [ ] **G3 Live viewer with a phone.** Hold the phone sideways. The video fills the large landscape stage and the AI view beside it. Check at 1280 and 1440 wide.
+- [ ] **G4 QR from 1 m.** Scan the QR card from about a metre away.
+- [ ] **G5 README.** Follow the README demo-day steps literally on a fresh terminal.
+
 ## Earlier blocks still open
 
 - [ ] **Sampler catch-up (step 1b).** With live video, boxes follow the scene about once a second, not every 2 s. (Unit tested, not seen on a phone.)
@@ -18,7 +26,7 @@ Things automated tests cannot prove (real phone, real camera, real GPS, pixels).
 - [ ] **E: AI VISION OFFLINE wording.** Kill the API for more than a few seconds and watch the header say AI VISION OFFLINE, then recover.
 - [ ] **Hotspot (Block H).** Repeat the phone checks on the real demo hotspot: client isolation, new LAN IP, new certificate (`scripts/make_cert.sh`), page load and video.
 - [ ] **D: phone stops its camera on Stop session** (unit tested, not seen on the real phone).
-- [ ] **Real demo photos.** Put 6 to 10 Ilorin photos in `public/demo/photos/` and the clip at `public/demo/clip.mp4`; re-run `server/scripts/benchmark_model.py --with-road-users` and re-check thresholds.
+- [ ] **Real demo photos.** The photos now in `public/demo/photos/` are web images for local testing (thresholds were re-checked on them in Block G, unchanged). Replace them with your own Ilorin photos, put the clip at `public/demo/clip.mp4`, and re-run `cd server && python -m scripts.benchmark_model --with-road-users`.
 
 ## Notes
 Record results here, one line each (date, check id, pass or fail, what you saw).

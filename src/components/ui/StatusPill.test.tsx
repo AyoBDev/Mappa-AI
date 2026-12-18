@@ -15,6 +15,7 @@ const WORDING: Record<StatusState, string> = {
   ai_ready: "AI VISION READY",
   gps_offline: "GPS OFFLINE",
   stopped: "STOPPED",
+  clip_playing: "CLIP PLAYING",
   gps_acquiring: "GPS ACQUIRING",
   gps_located: "GPS LOCATED",
   gps_low_accuracy: "GPS LOW ACCURACY",

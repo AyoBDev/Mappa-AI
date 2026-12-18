@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Button, LabelTag, StatusPill } from "@/components/ui";
+import { VIDEO_STAGE_CLASS } from "@/features/stream/viewerLayout";
 import type { VideoSource } from "@/features/stream/videoSource";
 import type { PhoneConnection } from "./usePhoneConnection";
 
@@ -53,7 +54,7 @@ export function PhoneVideoPanel({ phone, source }: PhoneVideoPanelProps) {
   const showLive = phone.pill === "live";
   return (
     <div className="flex flex-col gap-2">
-      <div className="relative flex aspect-video max-h-[34vh] w-full items-center justify-center overflow-hidden rounded-card bg-navy">
+      <div data-testid="video-stage" className={VIDEO_STAGE_CLASS}>
         <div ref={slotRef} data-testid="video-slot" className="absolute inset-0" />
         {!showLive && (
           <p className="type-body relative px-6 text-center text-paper">

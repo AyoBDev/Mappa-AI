@@ -176,7 +176,7 @@ describe("Command capture", () => {
   it("captures from a timeline row", async () => {
     const page = setup({ withGps: true });
     await page.goLiveWithAnalysedFrame();
-    const timeline = within(screen.getByText("Event timeline").closest("div")!.parentElement!);
+    const timeline = within(screen.getByText("Event timeline").closest(".rounded-card") as HTMLElement);
 
     fireEvent.click(timeline.getByRole("button", { name: "Capture" }));
     await page.clickInDialog("Save observation");

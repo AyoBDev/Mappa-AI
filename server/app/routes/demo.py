@@ -21,9 +21,26 @@ class DemoResetRequest(CamelModel):
     include_live_captures: bool = False
 
 
+class DemoPhotos(CamelModel):
+    photos: list[str]
+
+
 class DemoResetResponse(CamelModel):
     reset: bool
     include_live_captures: bool
+
+
+PHOTO_SUFFIXES = {".jpg", ".jpeg"}
+
+
+@router.get("/photos", response_model=DemoPhotos, response_model_by_alias=True)
+def list_demo_photos(settings: Settings = Depends(get_settings)) -> DemoPhotos:
+    """File names of the founder's local photos, for the pre-flight warm-up. The photos are not committed."""
+    folder = settings.demo_photos_dir
+    if not folder.is_dir():
+        return DemoPhotos(photos=[])
+    names = sorted(path.name for path in folder.iterdir() if path.suffix.lower() in PHOTO_SUFFIXES)
+    return DemoPhotos(photos=names)
 
 
 @router.post("/reset", response_model=DemoResetResponse, response_model_by_alias=True)

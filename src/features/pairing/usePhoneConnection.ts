@@ -22,6 +22,10 @@ export interface PhoneConnectionDeps {
   nowMs(): number;
   /** Optional: without it a reload loses the session and the operator scans again. */
   sessionMemory?: SessionMemory;
+  /** The prerecorded clip fallback. All three are needed for the clip option to be offered. */
+  isClipAvailable?(): Promise<boolean>;
+  createClipSession?(): Promise<CaptureSessionStatus>;
+  createClipSource?(): VideoSource;
 }
 
 export type ConnectionPhase = "idle" | "creating" | "waiting" | "connected" | "expired" | "ended" | "locked" | "error";
@@ -31,18 +35,25 @@ export interface PhoneConnection {
   created: CaptureSessionCreated | null;
   status: CaptureSessionStatus | null;
   source: VideoSource | null;
+  /** The session being watched or run (a phone session, or the prerecorded clip's). */
+  sessionId: string | null;
   streamStatus: StreamStatus;
   framesAreFresh: boolean;
+  /** Whether the prerecorded clip can be used: null while checking, false when missing or unsupported. */
+  clipAvailable: boolean | null;
   /** The stream pill wording: LIVE only while frames are really arriving. */
   pill: StatusState;
   nowMs: number;
   error: string | null;
   connect: () => void;
+  /** Use the prerecorded demo clip instead of a phone. */
+  startClip: () => void;
   stop: () => void;
 }
 
 const CLOCK_TICK_MS = 1_000;
 const CREATE_FAILED_MESSAGE = "Could not start a session.";
+const CLIP_FAILED_MESSAGE = "Could not start the prerecorded clip.";
 const NOT_FOUND_HTTP_STATUS = 404;
 
 /** The server answered and does not know this session (as opposed to not answering at all). */
@@ -124,6 +135,34 @@ export function usePhoneConnection(deps: PhoneConnectionDeps): PhoneConnection {
     }
   }, [deps, releaseSource]);
 
+  const startClip = useCallback(async () => {
+    if (!deps.createClipSession || !deps.createClipSource) return;
+    // A phone session still waiting to be paired is abandoned, not left open.
+    if (sessionId) void deps.endSession(sessionId).catch(() => undefined);
+    releaseSource();
+    setError(null);
+    setStatus(null);
+    setCreated(null);
+    setPhase("creating");
+    try {
+      const clipSession = await deps.createClipSession();
+      const clip = deps.createClipSource();
+      sourceRef.current = clip;
+      setSource(clip);
+      setStreamStatus(clip.status);
+      unsubscribeRef.current = clip.onStatusChange(setStreamStatus);
+      void clip.start();
+      setStatus(clipSession);
+      setSessionId(clipSession.sessionId);
+      setNowMs(deps.nowMs());
+      // Not saved in session memory: after a reload the laptop must not try to rejoin a clip as a phone.
+      setPhase("connected");
+    } catch {
+      setError(CLIP_FAILED_MESSAGE);
+      setPhase("error");
+    }
+  }, [deps, sessionId, releaseSource]);
+
   const stop = useCallback(async () => {
     const ending = sessionId ? deps.endSession(sessionId).catch(() => undefined) : Promise.resolve();
     releaseSource();
@@ -197,6 +236,22 @@ export function usePhoneConnection(deps: PhoneConnectionDeps): PhoneConnection {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const [clipAvailable, setClipAvailable] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (!deps.isClipAvailable || !deps.createClipSession || !deps.createClipSource) {
+      setClipAvailable(false);
+      return;
+    }
+    let cancelled = false;
+    deps.isClipAvailable().then(
+      (available) => !cancelled && setClipAvailable(available),
+      () => !cancelled && setClipAvailable(false),
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [deps]);
+
   const frameElement = source?.getFrameElement();
   const framesAreFresh = useFrameFreshness(frameElement instanceof HTMLVideoElement ? frameElement : null);
 
@@ -209,12 +264,15 @@ export function usePhoneConnection(deps: PhoneConnectionDeps): PhoneConnection {
     created,
     status,
     source,
+    sessionId,
     streamStatus,
     framesAreFresh,
-    pill: source ? streamPillState(streamStatus, framesAreFresh, hasBeenLive) : "stream_offline",
+    clipAvailable,
+    pill: source ? streamPillState(streamStatus, framesAreFresh, hasBeenLive, source.kind) : "stream_offline",
     nowMs,
     error,
     connect: () => void connect(),
+    startClip: () => void startClip(),
     stop: () => void stop(),
   };
 }

@@ -34,3 +34,23 @@ describe("streamPillState", () => {
     expect(streamPillState("stopped", false)).toBe("stream_offline");
   });
 });
+
+describe("streamPillState for the prerecorded clip", () => {
+  it("says CLIP PLAYING, never LIVE, while the clip's frames are arriving", () => {
+    expect(streamPillState("connected", true, true, "prerecorded")).toBe("clip_playing");
+  });
+
+  it("is not playing until frames arrive", () => {
+    expect(streamPillState("connected", false, false, "prerecorded")).toBe("connecting");
+  });
+
+  it("keeps the other statuses honest", () => {
+    expect(streamPillState("offline", true, true, "prerecorded")).toBe("stream_offline");
+    expect(streamPillState("stopped", true, true, "prerecorded")).toBe("stream_offline");
+  });
+
+  it("does not change the wording for the phone or the relay", () => {
+    expect(streamPillState("connected", true, true, "webrtc")).toBe("live");
+    expect(streamPillState("connected", true, true, "relay")).toBe("live");
+  });
+});

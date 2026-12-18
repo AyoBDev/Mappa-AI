@@ -52,6 +52,21 @@ def create_capture_session(
     )
 
 
+@router.post(
+    "/prerecorded",
+    response_model=CaptureSessionStatus,
+    response_model_by_alias=True,
+    dependencies=[Depends(require_reviewer)],
+)
+def create_prerecorded_capture_session(
+    db: sqlite3.Connection = Depends(get_db),
+    now: datetime = Depends(get_now),
+) -> CaptureSessionStatus:
+    """Start a session for the prerecorded demo clip (Block G); the clip is played by the laptop's browser."""
+    session_id = session_store.create_prerecorded_session(db, now)
+    return session_store.session_status(db, session_id)
+
+
 @router.post("/pair", response_model=PairResult, response_model_by_alias=True)
 def pair_capture_session(
     body: PairRequest,

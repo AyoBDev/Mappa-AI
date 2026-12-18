@@ -1,4 +1,6 @@
 import { Button, Card, CardTitle } from "@/components/ui";
+import { VIDEO_STAGE_CLASS } from "@/features/stream/viewerLayout";
+import { ClipOption } from "./ClipOption";
 import { ConnectPhoneCard } from "./ConnectPhoneCard";
 import { PhoneVideoPanel } from "./PhoneVideoPanel";
 import type { PhoneConnection } from "./usePhoneConnection";
@@ -18,10 +20,20 @@ export const RELOAD_HINT = "Reloaded? Click Connect phone and scan again. On the
 
 /** The left-column slot: no phone, QR card, live video, or what went wrong. */
 export function PhoneConnectionPanel({ phone }: { phone: PhoneConnection }) {
+  const showsClipOption = phone.phase !== "connected" && phone.phase !== "creating";
+  return (
+    <div className="flex flex-col gap-3">
+      <PhoneConnectionStage phone={phone} />
+      {showsClipOption && <ClipOption available={phone.clipAvailable} onUse={phone.startClip} />}
+    </div>
+  );
+}
+
+function PhoneConnectionStage({ phone }: { phone: PhoneConnection }) {
   switch (phone.phase) {
     case "idle":
       return (
-        <div className="flex aspect-video max-h-[34vh] w-full items-center justify-center rounded-card bg-navy p-6 text-center">
+        <div data-testid="video-stage" className={`${VIDEO_STAGE_CLASS} p-6 text-center`}>
           <div className="space-y-2">
             <p className="type-body text-paper">No phone connected. Live video appears here once a phone is paired.</p>
             <p className="type-body text-paper">{RELOAD_HINT}</p>

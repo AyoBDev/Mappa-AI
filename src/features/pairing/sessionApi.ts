@@ -29,6 +29,11 @@ export function createCaptureSession(fetchFn: FetchFn = defaultFetch): Promise<C
   return apiFetch(fetchFn, SESSIONS_PATH, captureSessionCreatedSchema, { method: "POST" });
 }
 
+/** A running session for the prerecorded demo clip: there is no phone to pair. */
+export function createPrerecordedSession(fetchFn: FetchFn = defaultFetch): Promise<CaptureSessionStatus> {
+  return apiFetch(fetchFn, `${SESSIONS_PATH}/prerecorded`, captureSessionStatusSchema, { method: "POST" });
+}
+
 export function getCaptureSession(sessionId: string, fetchFn: FetchFn = defaultFetch): Promise<CaptureSessionStatus> {
   return apiFetch(fetchFn, `${SESSIONS_PATH}/${encodeURIComponent(sessionId)}`, captureSessionStatusSchema);
 }

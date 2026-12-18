@@ -28,7 +28,7 @@ beforeEach(() => fakeMap.reset());
 describe("Command header", () => {
   it("shows the product name, four domain tabs and honest offline status pills", async () => {
     setup();
-    expect(screen.getByText("Mappa · Infrastructure Intelligence")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Mappa · Infrastructure Intelligence");
     expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["Government", "Insurance", "Telecom", "Emergency"]);
     expect(screen.getByRole("status", { name: "Stream: STREAM OFFLINE" })).toBeInTheDocument();
     expect(screen.queryByText("LIVE")).toBeNull();

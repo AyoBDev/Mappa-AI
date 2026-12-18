@@ -13,6 +13,7 @@ export type StatusState =
   | "ai_ready"
   | "gps_offline"
   | "stopped"
+  | "clip_playing"
   | "gps_acquiring"
   | "gps_located"
   | "gps_low_accuracy"
@@ -32,6 +33,7 @@ const STATES: Record<StatusState, { text: string; variant: Variant }> = {
   ai_ready: { text: "AI VISION READY", variant: "live" },
   gps_offline: { text: "GPS OFFLINE", variant: "offline" },
   stopped: { text: "STOPPED", variant: "offline" },
+  clip_playing: { text: "CLIP PLAYING", variant: "live" },
   gps_acquiring: { text: "GPS ACQUIRING", variant: "connecting" },
   gps_located: { text: "GPS LOCATED", variant: "live" },
   gps_low_accuracy: { text: "GPS LOW ACCURACY", variant: "connecting" },

@@ -1,7 +1,8 @@
 import { config } from "@/config";
 import { iceServersFromUrls, signalUrl } from "@/features/stream/signalling";
+import { createPrerecordedSource, isClipAvailable } from "@/features/stream/prerecordedSource";
 import { createWebrtcViewerSource } from "@/features/stream/webrtcViewerSource";
-import { createCaptureSession, endCaptureSession, getCaptureSession } from "./sessionApi";
+import { createCaptureSession, createPrerecordedSession, endCaptureSession, getCaptureSession } from "./sessionApi";
 import type { PhoneConnectionDeps, SessionMemory } from "./usePhoneConnection";
 
 const SESSION_MEMORY_KEY = "mappa.laptop.session";
@@ -35,6 +36,9 @@ export function createBrowserPhoneDeps(): PhoneConnectionDeps {
         socketFactory: (url) => new WebSocket(url),
         peerFactory: (peerConfig) => new RTCPeerConnection(peerConfig),
       }),
+    isClipAvailable: () => isClipAvailable(),
+    createClipSession: () => createPrerecordedSession(),
+    createClipSource: () => createPrerecordedSource(),
     nowMs: () => Date.now(),
     sessionMemory: createBrowserSessionMemory(window.sessionStorage),
   };

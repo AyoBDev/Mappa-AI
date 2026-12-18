@@ -1,17 +1,18 @@
 import { act } from "@testing-library/react";
 import { vi } from "vitest";
-import { StatusEmitter, type StreamStatus, type VideoSource } from "@/features/stream/videoSource";
+import { StatusEmitter, type StreamStatus, type VideoSource, type VideoSourceKind } from "@/features/stream/videoSource";
 
 /** A VideoSource the test drives by hand: set its status, and deliver video frames. */
 export class FakeVideoSource implements VideoSource {
-  readonly kind = "webrtc" as const;
+  readonly kind: VideoSourceKind;
   readonly video = document.createElement("video");
   readonly start = vi.fn(async () => {});
   readonly stop = vi.fn();
   private readonly emitter = new StatusEmitter();
   private pendingFrame: (() => void) | undefined;
 
-  constructor() {
+  constructor(kind: VideoSourceKind = "webrtc") {
+    this.kind = kind;
     Object.assign(this.video, {
       requestVideoFrameCallback: (callback: () => void) => {
         this.pendingFrame = callback;

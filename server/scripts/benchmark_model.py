@@ -25,14 +25,9 @@ from transformers import AutoModelForZeroShotObjectDetection, AutoProcessor
 
 from app.domain.road_users import load_road_user_prompts
 from app.vision.grounding_dino import build_text_prompt
+from scripts.benchmark_photos import find_photos
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
-DEMO_PHOTOS_DIR = REPO_ROOT / "public" / "demo" / "photos"
-FALLBACK_PHOTOS_DIR = Path.home() / "Downloads"
-JPEG_SUFFIXES = {".jpg", ".jpeg"}
-IMAGE_COUNT = 10
 LONG_SIDE_PX = 640
-MIN_FILE_BYTES = 50_000
 LABELS = [
     "pothole",
     "cracked road",
@@ -47,24 +42,6 @@ DEFAULT_BOX_THRESHOLD = 0.30
 DEFAULT_TEXT_THRESHOLD = 0.25
 P90_QUANTILE_COUNT = 10
 P90_INDEX = 8
-
-
-def find_photos(photos_dir: Path | None) -> tuple[list[Path], str]:
-    """Return IMAGE_COUNT JPEGs and a note saying where they came from."""
-    if photos_dir is not None:
-        source_dir, note = photos_dir, "user-supplied directory"
-    elif DEMO_PHOTOS_DIR.is_dir():
-        source_dir, note = DEMO_PHOTOS_DIR, "founder photos in public/demo/photos"
-    else:
-        source_dir, note = FALLBACK_PHOTOS_DIR, "FALLBACK local JPEGs (public/demo/photos missing)"
-    candidates = sorted(
-        path
-        for path in source_dir.iterdir()
-        if path.suffix.lower() in JPEG_SUFFIXES
-        and path.stat().st_size >= MIN_FILE_BYTES
-        and not path.stem.endswith(" 2")  # skip Finder duplicates
-    )
-    return candidates[:IMAGE_COUNT], f"{note}: {source_dir}"
 
 
 def load_resized(path: Path) -> Image.Image:

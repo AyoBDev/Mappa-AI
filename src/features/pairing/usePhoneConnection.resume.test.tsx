@@ -117,6 +117,15 @@ describe("rejoining after a page reload", () => {
     expect(deps.createViewerSource).toHaveBeenCalledWith(SESSION_ID);
   });
 
+  it("knows the session id after rejoining, so capture still works after a reload", async () => {
+    const { result, pass } = setup({ remembered: SESSION_ID });
+
+    await pass(0);
+
+    expect(result.current.sessionId).toBe(SESSION_ID);
+    expect(result.current.created).toBeNull();
+  });
+
   it("starts exactly one viewer, even when React mounts the page twice", async () => {
     const { deps, pass } = setup({ remembered: SESSION_ID });
 

@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/lib/api";
 import {
   createCaptureSession,
+  createPrerecordedSession,
   endCaptureSession,
   getCaptureSession,
   pairPhone,
@@ -137,5 +138,18 @@ describe("sendTelemetry", () => {
     const fetchFn = vi.fn().mockRejectedValue(new TypeError("Failed to fetch"));
 
     await expect(sendTelemetry("s-1", "secret", point, fetchFn)).rejects.toMatchObject({ code: "network_error" });
+  });
+});
+
+describe("createPrerecordedSession", () => {
+  it("posts to the prerecorded route and returns the running session", async () => {
+    const clipStatus = { ...STATUS, transport: "prerecorded", deviceLabel: "Prerecorded clip", lastTelemetry: null };
+    const fetchFn = vi.fn().mockResolvedValue(jsonResponse(clipStatus));
+
+    const session = await createPrerecordedSession(fetchFn);
+
+    expect(fetchFn).toHaveBeenCalledWith("/api/capture-sessions/prerecorded", { method: "POST" });
+    expect(session.transport).toBe("prerecorded");
+    expect(session.status).toBe("paired");
   });
 });

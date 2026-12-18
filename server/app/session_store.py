@@ -17,6 +17,8 @@ from app.security import hash_secret, new_pairing_code, new_token
 
 PAIRING_FAILURE_LIMIT = 5
 DEFAULT_TRANSPORT = "webrtc_local"
+PRERECORDED_TRANSPORT = "prerecorded"
+PRERECORDED_DEVICE_LABEL = "Prerecorded clip"
 EXPIRED_MESSAGE = "This link has expired. Ask for a new code."
 INVALID_MESSAGE = "That code or link is not valid."
 
@@ -45,6 +47,21 @@ def create_session(db: sqlite3.Connection, now: datetime, ttl_minutes: int) -> C
     )
     db.commit()
     return CreatedSession(session_id, token, code, expires_at)
+
+
+def create_prerecorded_session(db: sqlite3.Connection, now: datetime) -> str:
+    """A session for the demo clip: running at once, no pairing, and no secret a phone could use.
+
+    With no phone secret hash, no phone can send telemetry or join its signalling.
+    """
+    session_id = str(uuid.uuid4())
+    db.execute(
+        "INSERT INTO capture_sessions (id, status, transport, device_label, created_at, started_at) "
+        "VALUES (?, 'paired', ?, ?, ?, ?)",
+        (session_id, PRERECORDED_TRANSPORT, PRERECORDED_DEVICE_LABEL, now.isoformat(), now.isoformat()),
+    )
+    db.commit()
+    return session_id
 
 
 def get_session_row(db: sqlite3.Connection, session_id: str) -> sqlite3.Row | None:
