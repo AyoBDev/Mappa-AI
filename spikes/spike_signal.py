@@ -1,7 +1,7 @@
 """Block A2 spike: tiny WebSocket signalling relay for the WebRTC test.
 
 Throwaway. Not imported by src/ or server/app/.
-Run: server/.venv/bin/python spikes/signal.py
+Run: server/.venv/bin/python spikes/spike_signal.py
 Listens on 127.0.0.1:8765. Vite proxies wss://<host>:5173/spike-ws to it.
 
 Clients connect to /?role=phone or /?role=laptop. Every message is forwarded to

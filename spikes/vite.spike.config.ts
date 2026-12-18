@@ -9,6 +9,7 @@ const repoRoot = fileURLToPath(new URL("..", import.meta.url));
 export default defineConfig({
   root: repoRoot,
   configFile: false,
+  optimizeDeps: { noDiscovery: true, entries: [] },
   server: {
     host: "0.0.0.0",
     port: 5173,
