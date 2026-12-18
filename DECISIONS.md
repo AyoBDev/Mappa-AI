@@ -91,3 +91,14 @@ One entry per decision: date, block, what, why.
 3. **When it is forgotten.** The person taps Stop; the laptop ends the session (`bye`); or telemetry is refused with 403. The 403 case shows "Session ended. Ask for a new code." Closing or reloading the page keeps the entry.
 4. **Known limit.** The phone has no phone-authenticated "is this session alive" call, so an ended session is discovered by the first telemetry 403 (needs a GPS fix) or by the signalling socket being refused. Without a fix, the camera preview can show for a while on an ended session. Not fixed here.
 5. **A reused token with no stored entry** still gets 410 and the expired message.
+
+## 2026-12-18, Block E: live AI loop
+
+**Build or adopt.** No library: the sampler, client and panels are small and tied to our own API, and CORE fixes the stack. No web search was run.
+
+1. **Boxes are DOM buttons, not a canvas.** The block said "draw on a canvas". Boxes are absolutely positioned buttons over the analysed `<img>`, placed with `mapBBoxToCanvas`. Reason: they can be clicked, focused and tested in jsdom, which has no canvas. A box the frame cannot contain is not drawn.
+2. **Status wording kept from `StatusPill`** (`AI VISION READY`, not `AI READY`), so the header and the AI view agree.
+3. **Status rule.** The server's health wins unless it says `ready`; then the latest frame decides (`failed` network error → offline, model `error` → INFERENCE ERROR, 503 `model_loading` → loading). A health `error` shows as AI VISION OFFLINE with the reason. Health is polled every 5 s; a reachable server clears an old "could not reach it".
+4. **Only fresh video is analysed.** The sampler runs while `phone.framesAreFresh` is true, so a frozen picture is never analysed. `busy` (429) is a skip, not a status.
+5. **Timeline.** The hook keeps the last 50 detections; the component collapses consecutive equal labels and shows at most 50 rows. Capture buttons are disabled until Block F.
+6. **Interval and thresholds unchanged.** 1000 ms, grounding-dino-tiny on mps (about 1.1 s median), box 0.30, text 0.25. There are no photos in `public/demo/photos/`, so the thresholds were not re-checked on demo scenes.

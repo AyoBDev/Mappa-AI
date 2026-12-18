@@ -99,6 +99,35 @@ export const storedInferenceSchema = z.object({
   inferenceMs: z.number().nullable().optional(),
 });
 
+export const inferenceStatusSchema = z.enum(["completed", "empty", "error", "not_configured"]);
+
+export const detectionSchema = z.object({
+  detectionId: z.string(),
+  label: z.string(),
+  classKey: z.string(),
+  score: z.number(),
+  bbox: bboxSchema,
+  description: z.string().nullable().optional(),
+  limitations: z.array(z.string()).default([]),
+});
+
+/** What POST /api/vision/infer-frame returns for one analysed frame. */
+export const inferenceResultSchema = z.object({
+  inferenceId: z.string(),
+  captureSessionId: z.string().nullable().optional(),
+  frameTimestamp: z.string(),
+  model: z.object({ provider: z.string(), name: z.string(), version: z.string() }),
+  computeDevice: z.string(),
+  promptSetId: z.string(),
+  promptSetVersion: z.string(),
+  inferenceMs: z.number(),
+  status: inferenceStatusSchema,
+  detections: z.array(detectionSchema),
+  frameSummary: z.string().nullable().optional(),
+});
+
+export type InferenceResult = z.infer<typeof inferenceResultSchema>;
+export type Detection = z.infer<typeof detectionSchema>;
 export type BBox = z.infer<typeof bboxSchema>;
 export type StoredDetection = z.infer<typeof storedDetectionSchema>;
 export type StoredInference = z.infer<typeof storedInferenceSchema>;

@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { Button, Caption, Card, CardTitle, LabelTag, StatusPill } from "@/components/ui";
+import { Button, LabelTag, StatusPill } from "@/components/ui";
 import { AskMappaCard } from "@/features/ask/AskMappaCard";
 import { DomainTabs } from "@/features/domains/DomainTabs";
 import { useActiveDomain } from "@/features/domains/useActiveDomain";
@@ -13,21 +13,27 @@ import { usePhoneConnection, type PhoneConnection, type PhoneConnectionDeps } fr
 import { ObservationDrawer } from "@/features/observations/ObservationDrawer";
 import { ObservationList } from "@/features/observations/ObservationList";
 import { useObservations } from "@/features/observations/useObservations";
+import { AIViewPanel } from "@/features/vision/AIViewPanel";
+import { PILL_FOR_STATUS } from "@/features/vision/AIStatusPill";
+import { EventTimeline } from "@/features/vision/EventTimeline";
+import { useLiveVision, type LiveVision, type LiveVisionDeps } from "@/features/vision/useLiveVision";
+import { useDataSource } from "@/lib/DataSourceProvider";
+import { useAsync } from "@/lib/useAsync";
 
 const HEADER_HEIGHT_CLASS = "h-16";
 const BOTTOM_BAND_HEIGHT_CLASS = "h-80";
-const NOT_YET_AVAILABLE_HINT = "Available once live AI and capture are built";
 
 /** A phone is being connected or is connected: another session cannot be started on top. */
 function isSessionBusy(phone: PhoneConnection): boolean {
   return phone.phase === "creating" || phone.phase === "waiting" || phone.phase === "connected";
 }
 
-function Header({ domain, onDomainChange, showDemoMode, phone }: {
+function Header({ domain, onDomainChange, showDemoMode, phone, vision }: {
   domain: ReturnType<typeof useActiveDomain>[0];
   onDomainChange: ReturnType<typeof useActiveDomain>[1];
   showDemoMode: boolean;
   phone: PhoneConnection;
+  vision: LiveVision;
 }) {
   const lastPoint = phone.status?.lastTelemetry ?? null;
   const phoneIsPaired = phone.phase === "connected";
@@ -38,7 +44,7 @@ function Header({ domain, onDomainChange, showDemoMode, phone }: {
       <div className="ml-auto flex shrink-0 items-center gap-1.5">
         {showDemoMode && <LabelTag kind="demo_mode" />}
         <StatusPill state={phone.pill} channel="Stream" />
-        <StatusPill state="ai_offline" channel="AI" />
+        <StatusPill state={PILL_FOR_STATUS[vision.status]} channel="AI" />
         <StatusPill state={gpsPillState(phoneIsPaired, lastPoint, phone.nowMs)} channel="GPS" />
         <Button size="sm" disabled={isSessionBusy(phone)} onClick={phone.connect} className="shrink-0 whitespace-nowrap">
           Connect phone
@@ -48,37 +54,37 @@ function Header({ domain, onDomainChange, showDemoMode, phone }: {
   );
 }
 
-/** Left column: the phone connection (QR, then live video) and the AI view, which comes in Block E. */
-function VideoColumn({ phone }: { phone: PhoneConnection }) {
+/** Left column: the phone connection (QR, then live video) and what the model found in it. */
+function VideoColumn({ phone, vision, promptPhrases }: { phone: PhoneConnection; vision: LiveVision; promptPhrases: string[] }) {
+  const [selectedDetectionId, setSelectedDetectionId] = useState<string | null>(null);
   return (
     <div className="flex min-w-0 flex-col gap-4">
       <PhoneConnectionPanel phone={phone} />
-      <Card className="flex items-center justify-between gap-4">
-        <div>
-          <CardTitle>AI view</CardTitle>
-          <Caption>Nothing is analysed until a video stream is running.</Caption>
-        </div>
-        <Button disabled title={NOT_YET_AVAILABLE_HINT}>
-          Capture
-        </Button>
-      </Card>
+      <AIViewPanel
+        frame={vision.frame}
+        status={vision.status}
+        reason={vision.reason}
+        promptPhrases={promptPhrases}
+        nowMs={phone.nowMs}
+        selectedId={selectedDetectionId}
+        onSelect={setSelectedDetectionId}
+        onRetry={vision.retry}
+      />
     </div>
   );
 }
 
-/** Right column: the timeline placeholder, the device card and the working Ask card. */
-function SideColumn({ domain, selectedId, onOpenObservation, phone }: {
+/** Right column: the event timeline, the device card and the working Ask card. */
+function SideColumn({ domain, selectedId, onOpenObservation, phone, vision }: {
   domain: ReturnType<typeof useActiveDomain>[0];
   selectedId: string | null;
   onOpenObservation: (id: string) => void;
   phone: PhoneConnection;
+  vision: LiveVision;
 }) {
   return (
     <div className="flex min-w-0 flex-col gap-4">
-      <Card>
-        <CardTitle>Event timeline</CardTitle>
-        <Caption>No events yet.</Caption>
-      </Card>
+      <EventTimeline events={vision.events} />
       <DeviceCard status={phone.status} streamPill={phone.pill} nowMs={phone.nowMs} />
       <Link to="/demo" className="type-caption inline-block font-bold underline">
         Demo checklist and reset
@@ -91,23 +97,36 @@ function SideColumn({ domain, selectedId, onOpenObservation, phone }: {
 interface CommandProps {
   /** Tests pass fakes; the app uses the real API and browser. */
   phoneDeps?: PhoneConnectionDeps;
+  visionDeps?: Partial<LiveVisionDeps>;
 }
 
-export default function Command({ phoneDeps }: CommandProps) {
+export default function Command({ phoneDeps, visionDeps }: CommandProps) {
   const deps = useMemo(() => phoneDeps ?? createBrowserPhoneDeps(), [phoneDeps]);
   const phone = usePhoneConnection(deps);
   const [domain, setDomain] = useActiveDomain();
+  const dataSource = useDataSource();
+  const pack = useAsync(() => dataSource.getDomainPack(domain), [dataSource, domain]);
+  const promptPhrases = pack.data?.prompts.map((prompt) => prompt.phrase) ?? [];
   const { observations, error, hasSynthetic, refresh } = useObservations();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const lastPoint = phone.phase === "connected" ? phone.status?.lastTelemetry : null;
+  const vision = useLiveVision({
+    source: phone.source,
+    // Analyse only while frames are really arriving: a frozen picture must never be analysed.
+    enabled: phone.phase === "connected" && phone.framesAreFresh,
+    domainPackId: domain,
+    captureSessionId: phone.created?.sessionId ?? null,
+    hasLocation: lastPoint !== null && lastPoint !== undefined,
+    deps: visionDeps,
+  });
   const devicePosition = lastPoint ? { latitude: lastPoint.latitude, longitude: lastPoint.longitude, accuracyM: lastPoint.accuracyM } : null;
 
   return (
     <div className="flex h-dvh flex-col bg-mist">
-      <Header domain={domain} onDomainChange={setDomain} showDemoMode={hasSynthetic} phone={phone} />
+      <Header domain={domain} onDomainChange={setDomain} showDemoMode={hasSynthetic} phone={phone} vision={vision} />
       <main className="grid min-h-0 flex-1 grid-cols-[62fr_38fr] gap-4 overflow-y-auto p-edge">
-        <VideoColumn phone={phone} />
-        <SideColumn domain={domain} selectedId={selectedId} onOpenObservation={setSelectedId} phone={phone} />
+        <VideoColumn phone={phone} vision={vision} promptPhrases={promptPhrases} />
+        <SideColumn domain={domain} selectedId={selectedId} onOpenObservation={setSelectedId} phone={phone} vision={vision} />
       </main>
       <section aria-label="Map and observations" className={`grid ${BOTTOM_BAND_HEIGHT_CLASS} shrink-0 grid-cols-[62fr_38fr] gap-4 px-edge pb-edge`}>
         <MappaMap observations={observations} selectedId={selectedId} onPinClick={setSelectedId} devicePosition={devicePosition} className="h-full" />
