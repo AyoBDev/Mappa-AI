@@ -13,6 +13,7 @@ import threading
 from collections import deque
 
 from fastapi import HTTPException, Request
+from starlette.requests import HTTPConnection
 
 TOKEN_BYTES = 24
 PAIRING_CODE_DIGITS = 6
@@ -47,7 +48,7 @@ def new_pairing_code() -> str:
         return code
 
 
-def original_client_ip(request: Request) -> str:
+def original_client_ip(request: HTTPConnection) -> str:
     """The right-most X-Forwarded-For value (added by our own proxy), else the socket peer.
 
     Left-most values are client-supplied and can be spoofed, so they are never trusted.

@@ -5,7 +5,8 @@ import Demo from "@/pages/Demo";
 import Design from "@/pages/Design";
 import Landing from "@/pages/Landing";
 import ObservationDetail from "@/pages/ObservationDetail";
-import Placeholder from "@/pages/Placeholder";
+import Pair from "@/pages/Pair";
+import Capture from "@/pages/Capture";
 
 function NotFound() {
   return (
@@ -26,8 +27,8 @@ export function AppRoutes() {
       <Route path="/observations/:id" element={<ObservationDetail />} />
       <Route path="/demo" element={<Demo />} />
       <Route path="/design" element={<Design />} />
-      <Route path="/pair" element={<Placeholder title="Pair a phone" block="Block D" />} />
-      <Route path="/capture/:token" element={<Placeholder title="Capture" block="Block D and F" />} />
+      <Route path="/pair" element={<Pair />} />
+      <Route path="/capture/:token" element={<Capture />} />
       <Route path="*" element={<NotFound />} />
     </Routes>
   );

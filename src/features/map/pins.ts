@@ -45,6 +45,6 @@ export function buildDeviceElement(): HTMLElement {
   const marker = document.createElement("div");
   marker.setAttribute("role", "img");
   marker.setAttribute("aria-label", "Capture device position");
-  marker.className = "size-4 rounded-pill border-2 border-lime bg-navy";
+  marker.className = "relative size-4 rounded-pill border-2 border-lime bg-navy";
   return marker;
 }

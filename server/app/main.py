@@ -16,9 +16,10 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.config import Settings
 from app.db import create_schema, get_connection
-from app.routes import ask, demo, domain_packs, evidence, health, observations, vision
+from app.routes import ask, demo, domain_packs, evidence, health, observations, sessions, signalling, telemetry, vision
 from app.schemas import ErrorBody, ErrorDetail
 from app.seed import seed_demo_data
+from app.signalling import SignalHub
 from app.vision.adapter import VisionAdapter, create_adapter
 
 REQUEST_ID_HEADER = "X-Request-ID"
@@ -117,6 +118,7 @@ def create_app(
     app.state.clock = clock
     app.state.adapter = adapter
     app.state.inference_lock = threading.Lock()
+    app.state.signal_hub = SignalHub()
     _register_request_id_middleware(app)
     _register_error_handlers(app)
     app.include_router(observations.router)
@@ -126,6 +128,9 @@ def create_app(
     app.include_router(evidence.router)
     app.include_router(domain_packs.router)
     app.include_router(health.router)
+    app.include_router(sessions.router)
+    app.include_router(telemetry.router)
+    app.include_router(signalling.router)
     return app
 
 

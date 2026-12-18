@@ -68,6 +68,52 @@ def db(client: TestClient, settings: Settings) -> Iterator[sqlite3.Connection]:
     connection.close()
 
 
+LAN_PEER = ("192.168.0.20", 50001)
+LAN_APP_URL = "https://192.168.0.10:5173"
+
+
+class MutableClock:
+    """A clock the test can move forward, to test expiry without sleeping."""
+
+    def __init__(self, start: datetime = FIXED_NOW) -> None:
+        self.now = start
+
+    def __call__(self) -> datetime:
+        return self.now
+
+    def advance(self, **delta) -> None:
+        from datetime import timedelta
+
+        self.now = self.now + timedelta(**delta)
+
+
+@pytest.fixture
+def clock() -> MutableClock:
+    return MutableClock()
+
+
+@pytest.fixture
+def session_app(settings: Settings, fake_adapter, clock: MutableClock) -> FastAPI:
+    """An app with a movable clock and a known public URL, for pairing and signalling tests."""
+    from app.main import create_app
+
+    with_url = dataclasses.replace(settings, public_app_url=LAN_APP_URL)
+    return create_app(with_url, clock=clock, vision_adapter=fake_adapter)
+
+
+@pytest.fixture
+def laptop(session_app: FastAPI) -> Iterator[TestClient]:
+    """The reviewer on the laptop itself (loopback)."""
+    with TestClient(session_app, client=LOOPBACK_PEER) as test_client:
+        yield test_client
+
+
+@pytest.fixture
+def phone(session_app: FastAPI, laptop: TestClient) -> TestClient:
+    """A phone on the Wi-Fi: a LAN address, so reviewer routes must refuse it."""
+    return TestClient(session_app, client=LAN_PEER)
+
+
 def insert_observation(
     db: sqlite3.Connection,
     observation_id: str,

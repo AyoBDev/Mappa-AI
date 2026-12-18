@@ -1,0 +1,56 @@
+import { Button, Card, CardTitle } from "@/components/ui";
+import { ConnectPhoneCard } from "./ConnectPhoneCard";
+import { PhoneVideoPanel } from "./PhoneVideoPanel";
+import type { PhoneConnection } from "./usePhoneConnection";
+
+function Notice({ title, message, children }: { title: string; message?: string; children?: React.ReactNode }) {
+  return (
+    <Card className="flex flex-col items-start gap-3">
+      <CardTitle>{title}</CardTitle>
+      {message && <p className="type-body">{message}</p>}
+      {children}
+    </Card>
+  );
+}
+
+/** The left-column slot: no phone, QR card, live video, or what went wrong. */
+export function PhoneConnectionPanel({ phone }: { phone: PhoneConnection }) {
+  switch (phone.phase) {
+    case "idle":
+      return (
+        <div className="flex aspect-video max-h-[34vh] w-full items-center justify-center rounded-card bg-navy p-6 text-center">
+          <p className="type-body text-paper">No phone connected. Live video appears here once a phone is paired.</p>
+        </div>
+      );
+    case "creating":
+      return <Notice title="Connect phone" message="Creating a session…" />;
+    case "waiting":
+    case "expired":
+      return phone.created ? (
+        <ConnectPhoneCard session={phone.created} nowMs={phone.nowMs} onNewCode={phone.connect} />
+      ) : null;
+    case "connected":
+      return phone.source ? <PhoneVideoPanel phone={phone} source={phone.source} /> : null;
+    case "ended":
+      return (
+        <Notice title="Session ended." message="The phone was told to stop sending.">
+          <Button onClick={phone.connect}>New code</Button>
+        </Notice>
+      );
+    case "locked":
+      return (
+        <Notice title="Pairing locked" message="Too many wrong codes were tried, so this session was closed.">
+          <Button onClick={phone.connect}>New code</Button>
+        </Notice>
+      );
+    case "error":
+      return (
+        <Card className="flex flex-col items-start gap-3">
+          <p role="alert" className="type-body rounded-sm bg-navy p-3 font-bold text-paper">
+            {phone.error}
+          </p>
+          <Button onClick={phone.connect}>Try again</Button>
+        </Card>
+      );
+  }
+}

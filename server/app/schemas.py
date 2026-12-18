@@ -196,3 +196,59 @@ class ErrorDetail(CamelModel):
 
 class ErrorBody(CamelModel):
     error: ErrorDetail
+
+
+SessionStatus = Literal["created", "paired", "ended", "failed"]
+TransportName = Literal["webrtc_local", "relay", "prerecorded"]
+
+
+class CaptureSessionCreated(CamelModel):
+    session_id: str
+    pairing_url: str
+    pairing_code: str
+    expires_at: str
+
+
+class PairRequest(CamelModel):
+    token: str | None = None
+    code: str | None = None
+    device_label: str | None = None
+
+    @model_validator(mode="after")
+    def needs_token_or_code(self) -> "PairRequest":
+        if not (self.token or self.code):
+            raise ValueError("token or code is required")
+        return self
+
+
+class PairResult(CamelModel):
+    session_id: str
+    phone_secret: str
+
+
+class TelemetryIn(CamelModel):
+    captured_at: str | None = None
+    latitude: float = Field(ge=-90, le=90)
+    longitude: float = Field(ge=-180, le=180)
+    accuracy_m: float | None = Field(default=None, ge=0)
+    heading_deg: float | None = Field(default=None, ge=0, le=360)
+
+
+class TelemetryPoint(CamelModel):
+    captured_at: str | None
+    received_at: str
+    latitude: float
+    longitude: float
+    accuracy_m: float | None
+    heading_deg: float | None
+
+
+class CaptureSessionStatus(CamelModel):
+    session_id: str
+    status: SessionStatus
+    transport: TransportName | None
+    device_label: str | None
+    created_at: str | None
+    started_at: str | None
+    ended_at: str | None
+    last_telemetry: TelemetryPoint | None

@@ -106,6 +106,37 @@ describe("MappaMap: setup", () => {
     expect(fakeMap.maps[0].removed).toBe(true);
   });
 
+  it("draws an accuracy ring sized from the fix accuracy and the zoom", () => {
+    render(<MappaMap observations={[]} devicePosition={{ latitude: 8.49, longitude: 4.54, accuracyM: 20 }} onPinClick={() => {}} />);
+
+    const ring = screen.getByLabelText("Capture device position").querySelector<HTMLElement>("[data-accuracy-ring]");
+    expect(ring).not.toBeNull();
+    const widthAtStart = parseFloat(ring!.style.width);
+    expect(widthAtStart).toBeGreaterThan(0);
+
+    act(() => {
+      fakeMap.maps[0].options.zoom = 14;
+      fakeMap.emit("zoom");
+    });
+    expect(parseFloat(ring!.style.width)).toBeGreaterThan(widthAtStart);
+  });
+
+  it("draws no ring when the accuracy is unknown", () => {
+    render(<MappaMap observations={[]} devicePosition={{ latitude: 8.49, longitude: 4.54, accuracyM: null }} onPinClick={() => {}} />);
+
+    expect(screen.getByLabelText("Capture device position").querySelector("[data-accuracy-ring]")).toBeNull();
+  });
+
+  it("moves the existing marker instead of rebuilding it when the position changes", () => {
+    const { rerender } = render(<MappaMap observations={[]} devicePosition={{ latitude: 8.49, longitude: 4.54, accuracyM: 5 }} onPinClick={() => {}} />);
+    const markerCountAtStart = fakeMap.markers.length;
+
+    rerender(<MappaMap observations={[]} devicePosition={{ latitude: 8.5, longitude: 4.55, accuracyM: 5 }} onPinClick={() => {}} />);
+
+    expect(fakeMap.markers.length).toBe(markerCountAtStart);
+    expect(fakeMap.markers.at(-1)?.lngLat).toEqual([4.55, 8.5]);
+  });
+
   it("shows a device marker when devicePosition is given", () => {
     render(<MappaMap observations={[]} devicePosition={{ latitude: 8.49, longitude: 4.54 }} onPinClick={() => {}} />);
     expect(screen.getByLabelText("Capture device position")).toBeInTheDocument();

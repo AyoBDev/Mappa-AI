@@ -80,6 +80,17 @@ export async function apiFetch<T>(
   return parsed.data;
 }
 
+/** For routes that answer 204 with no body. Throws the same ApiError as apiFetch. */
+export async function apiSend(fetchFn: FetchFn, path: string, init: RequestInit): Promise<void> {
+  let response: Response;
+  try {
+    response = await fetchFn(path, init);
+  } catch {
+    throw new ApiError("network_error", "Could not reach the Mappa server.", NETWORK_ERROR_STATUS);
+  }
+  if (!response.ok) throw await errorFrom(response);
+}
+
 export function jsonInit(method: string, body: unknown): RequestInit {
   return { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) };
 }

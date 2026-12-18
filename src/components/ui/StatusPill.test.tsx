@@ -14,6 +14,11 @@ const WORDING: Record<StatusState, string> = {
   ai_loading: "AI VISION LOADING",
   ai_ready: "AI VISION READY",
   gps_offline: "GPS OFFLINE",
+  stopped: "STOPPED",
+  gps_acquiring: "GPS ACQUIRING",
+  gps_located: "GPS LOCATED",
+  gps_low_accuracy: "GPS LOW ACCURACY",
+  gps_unavailable: "GPS UNAVAILABLE",
 };
 
 describe("StatusPill", () => {

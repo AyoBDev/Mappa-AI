@@ -47,9 +47,15 @@ describe("AppRoutes", () => {
     expect(screen.getByText("Colour")).toBeInTheDocument();
   });
 
-  it.each(["/pair", "/capture/abc123"])("%s is a clearly labelled placeholder until the pairing block", (route) => {
-    renderAt(route);
-    expect(screen.getByText(/not built yet/i)).toBeInTheDocument();
+  it("/pair asks for the six-digit code", () => {
+    renderAt("/pair");
+    expect(screen.getByRole("heading", { name: "Enter the 6-digit code" })).toBeInTheDocument();
+  });
+
+  it("/capture/:token is the phone page, and without a camera API it says the page is not secure", () => {
+    // jsdom has no navigator.mediaDevices, which is what an insecure page looks like to the app.
+    renderAt("/capture/abc123");
+    expect(screen.getByText(/this page is not secure, so the camera cannot open/i)).toBeInTheDocument();
   });
 
   it("an unknown route says so and links home", () => {

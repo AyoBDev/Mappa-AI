@@ -1,5 +1,8 @@
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { PhoneConnectionDeps } from "@/features/pairing/usePhoneConnection";
+import type { CaptureSessionStatus } from "@/lib/schemas";
+import { FakeVideoSource } from "@/test/fakeVideoSource";
 import { fakeMap } from "@/test/fakeMaplibre";
 import { makeDetail, makeObservation } from "@/test/fixtures";
 import { makeFakeDataSource, renderWithSource } from "@/test/render";
@@ -32,9 +35,9 @@ describe("Command header", () => {
     await screen.findAllByRole("button", { name: /synthetic item D-001/ });
   });
 
-  it("disables Connect phone and Capture until a later block", async () => {
+  it("enables Connect phone, and keeps Capture disabled until live AI exists", async () => {
     setup();
-    expect(screen.getByRole("button", { name: "Connect phone" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Connect phone" })).toBeEnabled();
     expect(screen.getByRole("button", { name: "Capture" })).toBeDisabled();
     await screen.findAllByRole("button", { name: /synthetic item D-001/ });
   });
@@ -117,5 +120,169 @@ describe("Command body", () => {
     fireEvent.click(await screen.findByRole("button", { name: /D-001 .*Needs review/ }));
     fireEvent.click(await screen.findByRole("button", { name: "Confirm" }));
     await waitFor(() => expect(source.listObservations).toHaveBeenCalledTimes(2));
+  });
+});
+
+
+describe("Command phone connection", () => {
+  const STARTED = Date.parse("2026-12-18T10:00:00Z");
+  const POLL_MS = 2_000;
+  const LAST_POINT = {
+    capturedAt: null,
+    receivedAt: "2026-12-18T10:00:01.000Z",
+    latitude: 8.4966,
+    longitude: 4.5421,
+    accuracyM: 9,
+    headingDeg: null,
+  };
+
+  function setupPhone() {
+    vi.useFakeTimers();
+    vi.setSystemTime(STARTED);
+    const source = new FakeVideoSource();
+    let serverStatus: CaptureSessionStatus = {
+      sessionId: "s-1",
+      status: "created",
+      transport: null,
+      deviceLabel: null,
+      createdAt: new Date(STARTED).toISOString(),
+      startedAt: null,
+      endedAt: null,
+      lastTelemetry: null,
+    };
+    const phoneDeps: PhoneConnectionDeps = {
+      createSession: vi.fn(async () => ({
+        sessionId: "s-1",
+        pairingUrl: "https://192.168.0.10:5173/capture/tok",
+        pairingCode: "123456",
+        expiresAt: new Date(STARTED + 600_000).toISOString(),
+      })),
+      getSession: vi.fn(async () => serverStatus),
+      endSession: vi.fn(async () => ({ ...serverStatus, status: "ended" as const })),
+      createViewerSource: vi.fn(() => source),
+      nowMs: () => Date.now(),
+    };
+    const view = renderWithSource(<Command phoneDeps={phoneDeps} />, makeFakeDataSource({ listObservations: async () => seeds }), "/command");
+    const pass = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
+    return {
+      ...view,
+      source,
+      phoneDeps,
+      pass,
+      serverSays: (next: Partial<CaptureSessionStatus>) => {
+        serverStatus = { ...serverStatus, ...next };
+      },
+    };
+  }
+
+  afterEach(() => vi.useRealTimers());
+
+  it("shows the QR card in the video area after Connect phone, and stops the button being pressed twice", async () => {
+    const phone = setupPhone();
+
+    fireEvent.click(screen.getByRole("button", { name: "Connect phone" }));
+    await phone.pass(0);
+
+    expect(screen.getByRole("img", { name: /QR code/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Connect phone" })).toBeDisabled();
+  });
+
+  it("starts with the honest offline pills and nothing in the device card", async () => {
+    const phone = setupPhone();
+    await phone.pass(0);
+
+    expect(screen.getByRole("status", { name: "Stream: STREAM OFFLINE" })).toBeInTheDocument();
+    expect(screen.getByRole("status", { name: "GPS: GPS OFFLINE" })).toBeInTheDocument();
+    expect(screen.getByText("No device paired.")).toBeInTheDocument();
+  });
+
+  it("once the phone pairs, shows the video panel and the device, and LIVE only when frames arrive", async () => {
+    const phone = setupPhone();
+    fireEvent.click(screen.getByRole("button", { name: "Connect phone" }));
+    await phone.pass(0);
+    phone.serverSays({ status: "paired", transport: "webrtc_local", deviceLabel: "Galaxy test" });
+    await phone.pass(POLL_MS);
+
+    expect(screen.getByText("Galaxy test")).toBeInTheDocument();
+    phone.source.setStatus("connected");
+    expect(screen.getAllByRole("status", { name: "Stream: CONNECTING" }).length).toBeGreaterThan(0);
+    expect(screen.queryByText("LIVE")).toBeNull();
+
+    phone.source.frame();
+    expect(screen.getAllByRole("status", { name: "Stream: LIVE" }).length).toBeGreaterThan(0);
+  });
+
+  it("shows the GPS state in the header from the phone's last position", async () => {
+    const phone = setupPhone();
+    fireEvent.click(screen.getByRole("button", { name: "Connect phone" }));
+    await phone.pass(0);
+    phone.serverSays({ status: "paired", transport: "webrtc_local", deviceLabel: "Galaxy test" });
+    await phone.pass(POLL_MS);
+    expect(screen.getByRole("status", { name: "GPS: GPS ACQUIRING" })).toBeInTheDocument();
+
+    phone.serverSays({ lastTelemetry: { ...LAST_POINT, receivedAt: new Date(Date.now()).toISOString() } });
+    await phone.pass(POLL_MS);
+
+    expect(screen.getByRole("status", { name: "GPS: GPS LOCATED" })).toBeInTheDocument();
+  });
+
+  it("puts the phone's real position on the map as the device marker", async () => {
+    const phone = setupPhone();
+    fireEvent.click(screen.getByRole("button", { name: "Connect phone" }));
+    await phone.pass(0);
+    phone.serverSays({
+      status: "paired",
+      transport: "webrtc_local",
+      deviceLabel: "Galaxy test",
+      lastTelemetry: { ...LAST_POINT, receivedAt: new Date(Date.now()).toISOString() },
+    });
+    await phone.pass(POLL_MS);
+
+    const deviceMarker = fakeMap.markers.find((marker) => marker.element.getAttribute("aria-label") === "Capture device position");
+    expect(deviceMarker?.lngLat).toEqual([4.5421, 8.4966]);
+  });
+
+  it("draws no device marker before the phone has sent a position", async () => {
+    const phone = setupPhone();
+    fireEvent.click(screen.getByRole("button", { name: "Connect phone" }));
+    await phone.pass(0);
+    phone.serverSays({ status: "paired", transport: "webrtc_local", deviceLabel: "Galaxy test" });
+    await phone.pass(POLL_MS);
+
+    expect(fakeMap.markers.some((marker) => marker.element.getAttribute("aria-label") === "Capture device position")).toBe(false);
+  });
+
+  it("keeps one device marker while the clock and polling tick", async () => {
+    const phone = setupPhone();
+    fireEvent.click(screen.getByRole("button", { name: "Connect phone" }));
+    await phone.pass(0);
+    phone.serverSays({
+      status: "paired",
+      transport: "webrtc_local",
+      deviceLabel: "Galaxy test",
+      lastTelemetry: { ...LAST_POINT, receivedAt: new Date(Date.now()).toISOString() },
+    });
+    await phone.pass(POLL_MS);
+    await phone.pass(POLL_MS * 4);
+
+    const deviceMarkers = fakeMap.markers.filter((marker) => marker.element.getAttribute("aria-label") === "Capture device position");
+    expect(deviceMarkers).toHaveLength(1);
+  });
+
+  it("Stop session puts the pills and the device card back to offline", async () => {
+    const phone = setupPhone();
+    fireEvent.click(screen.getByRole("button", { name: "Connect phone" }));
+    await phone.pass(0);
+    phone.serverSays({ status: "paired", transport: "webrtc_local", deviceLabel: "Galaxy test" });
+    await phone.pass(POLL_MS);
+
+    fireEvent.click(screen.getByRole("button", { name: "Stop session" }));
+    await phone.pass(0);
+
+    expect(phone.phoneDeps.endSession).toHaveBeenCalledWith("s-1");
+    expect(screen.getByRole("status", { name: "Stream: STREAM OFFLINE" })).toBeInTheDocument();
+    expect(screen.getByRole("status", { name: "GPS: GPS OFFLINE" })).toBeInTheDocument();
+    expect(screen.getByText("No device paired.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Connect phone" })).toBeEnabled();
   });
 });

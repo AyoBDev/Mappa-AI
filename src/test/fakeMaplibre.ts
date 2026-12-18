@@ -55,6 +55,13 @@ class FakeMap {
   fitBounds(...args: unknown[]) {
     this.state.fitBoundsCalls.push(args);
   }
+  off(event: string, handler: Handler) {
+    this.state.handlers[event] = (this.state.handlers[event] ?? []).filter((existing) => existing !== handler);
+    return this;
+  }
+  getZoom() {
+    return (this.state.options.zoom as number | undefined) ?? 13;
+  }
   isStyleLoaded() {
     return true;
   }

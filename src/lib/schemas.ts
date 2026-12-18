@@ -146,6 +146,43 @@ export const errorBodySchema = z.object({
   error: z.object({ code: z.string(), message: z.string(), requestId: z.string() }),
 });
 
+export const SESSION_STATUSES = ["created", "paired", "ended", "failed"] as const;
+export const TRANSPORTS = ["webrtc_local", "relay", "prerecorded"] as const;
+
+export const captureSessionCreatedSchema = z.object({
+  sessionId: z.string(),
+  pairingUrl: z.string(),
+  pairingCode: z.string(),
+  expiresAt: z.string(),
+});
+
+export const pairResultSchema = z.object({ sessionId: z.string(), phoneSecret: z.string() });
+
+export const telemetryPointSchema = z.object({
+  capturedAt: z.string().nullable(),
+  receivedAt: z.string(),
+  latitude: z.number(),
+  longitude: z.number(),
+  accuracyM: z.number().nullable(),
+  headingDeg: z.number().nullable(),
+});
+
+export const captureSessionStatusSchema = z.object({
+  sessionId: z.string(),
+  status: z.enum(SESSION_STATUSES),
+  transport: z.enum(TRANSPORTS).nullable(),
+  deviceLabel: z.string().nullable(),
+  createdAt: z.string().nullable(),
+  startedAt: z.string().nullable(),
+  endedAt: z.string().nullable(),
+  lastTelemetry: telemetryPointSchema.nullable(),
+});
+
+export type CaptureSessionCreated = z.infer<typeof captureSessionCreatedSchema>;
+export type PairResult = z.infer<typeof pairResultSchema>;
+export type TelemetryPoint = z.infer<typeof telemetryPointSchema>;
+export type CaptureSessionStatus = z.infer<typeof captureSessionStatusSchema>;
+
 export type PromptSpec = z.infer<typeof promptSpecSchema>;
 export type DomainPack = z.infer<typeof domainPackSchema>;
 export type DomainPackSummary = z.infer<typeof domainPackSummarySchema>;

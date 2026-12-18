@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { config } from "@/config";
 import { cn } from "@/lib/cn";
 import type { Observation } from "@/lib/schemas";
+import { updateAccuracyRing } from "./accuracyRing";
 import { buildPinElement, buildDeviceElement } from "./pins";
 import { resolveStyle } from "./mapStyle";
 
@@ -18,6 +19,8 @@ const PMTILES_PROTOCOL = "pmtiles";
 export interface DevicePosition {
   latitude: number;
   longitude: number;
+  /** Radius of the fix in metres, if the phone reported one. */
+  accuracyM?: number | null;
 }
 
 interface MappaMapProps {
@@ -119,16 +122,40 @@ export function MappaMap({ observations, selectedId, onPinClick, devicePosition,
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fitKey, failed]);
 
+  const devicePositionRef = useRef(devicePosition);
+  devicePositionRef.current = devicePosition;
+  const deviceRef = useRef<{ marker: Marker; element: HTMLElement } | null>(null);
+  const hasDevice = Boolean(devicePosition);
+
+  // One marker for the device's whole stay on the map; the effect below only moves it.
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || failed || !devicePosition) return;
-    const marker = new Marker({ element: buildDeviceElement() })
-      .setLngLat([devicePosition.longitude, devicePosition.latitude])
-      .addTo(map);
+    const position = devicePositionRef.current;
+    if (!map || failed || !hasDevice || !position) return;
+    const element = buildDeviceElement();
+    const marker = new Marker({ element }).setLngLat([position.longitude, position.latitude]).addTo(map);
+    deviceRef.current = { marker, element };
     return () => {
+      deviceRef.current = null;
       marker.remove();
     };
-  }, [devicePosition, failed]);
+  }, [hasDevice, failed]);
+
+  const deviceLatitude = devicePosition?.latitude;
+  const deviceLongitude = devicePosition?.longitude;
+  const deviceAccuracyM = devicePosition?.accuracyM;
+  useEffect(() => {
+    const map = mapRef.current;
+    const device = deviceRef.current;
+    if (!map || !device || deviceLatitude === undefined || deviceLongitude === undefined) return;
+    device.marker.setLngLat([deviceLongitude, deviceLatitude]);
+    const redrawRing = () => updateAccuracyRing(device.element, deviceAccuracyM, deviceLatitude, map.getZoom());
+    redrawRing();
+    map.on("zoom", redrawRing);
+    return () => {
+      map.off("zoom", redrawRing);
+    };
+  }, [hasDevice, failed, deviceLatitude, deviceLongitude, deviceAccuracyM]);
 
   return (
     <div className={cn("relative overflow-hidden rounded-card bg-mist", className)}>

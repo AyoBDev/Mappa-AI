@@ -6,7 +6,8 @@ set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 CERT_DIR="${CERT_DIR:-$REPO_ROOT/certs}"
 
-LAN_IP="$(ipconfig getifaddr en0 2>/dev/null || ipconfig getifaddr en1 2>/dev/null || true)"
+# scripts/dev.sh passes the IP it already found in LAN_IP; run alone, detect it here.
+LAN_IP="${LAN_IP:-$(ipconfig getifaddr en0 2>/dev/null || ipconfig getifaddr en1 2>/dev/null || true)}"
 if [ -z "$LAN_IP" ]; then
   echo "No LAN IP found on en0 or en1. Join the hotspot first." >&2
   exit 1

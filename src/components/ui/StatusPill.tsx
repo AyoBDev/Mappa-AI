@@ -11,7 +11,12 @@ export type StatusState =
   | "inference_error"
   | "ai_loading"
   | "ai_ready"
-  | "gps_offline";
+  | "gps_offline"
+  | "stopped"
+  | "gps_acquiring"
+  | "gps_located"
+  | "gps_low_accuracy"
+  | "gps_unavailable";
 
 type Variant = "live" | "connecting" | "offline";
 
@@ -26,6 +31,11 @@ const STATES: Record<StatusState, { text: string; variant: Variant }> = {
   ai_loading: { text: "AI VISION LOADING", variant: "connecting" },
   ai_ready: { text: "AI VISION READY", variant: "live" },
   gps_offline: { text: "GPS OFFLINE", variant: "offline" },
+  stopped: { text: "STOPPED", variant: "offline" },
+  gps_acquiring: { text: "GPS ACQUIRING", variant: "connecting" },
+  gps_located: { text: "GPS LOCATED", variant: "live" },
+  gps_low_accuracy: { text: "GPS LOW ACCURACY", variant: "connecting" },
+  gps_unavailable: { text: "GPS UNAVAILABLE", variant: "offline" },
 };
 
 const VARIANT_CLASSES: Record<Variant, string> = {
