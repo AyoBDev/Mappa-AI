@@ -230,6 +230,78 @@ describe("the signalling socket", () => {
   });
 });
 
+describe("recovering after the signalling socket reconnects", () => {
+  async function reopenedSocket() {
+    await vi.advanceTimersByTimeAsync(SOCKET_RETRY_DELAY_MS);
+    const reopened = FakeSocket.latest();
+    reopened.open();
+    await settle();
+    return reopened;
+  }
+
+  it("replaces a peer connection that is not connected and offers again with the same camera track", async () => {
+    const { socket, camera } = setup();
+    const oldPeer = await phoneJoinedByViewer(socket);
+    oldPeer.setState("disconnected");
+
+    socket.serverClose(1006);
+    const reopened = await reopenedSocket();
+
+    const newPeer = FakePeerConnection.latest();
+    expect(newPeer).not.toBe(oldPeer);
+    expect(oldPeer.closed).toBe(true);
+    expect(reopened.sentOfType("offer")).toHaveLength(1);
+    expect(newPeer.transceivers[0].track).toBe(camera.videoTrack);
+    expect(camera.videoTrack.stop).not.toHaveBeenCalled();
+  });
+
+  it("sends its secret before the new offer", async () => {
+    const { socket } = setup();
+    await phoneJoinedByViewer(socket);
+
+    socket.serverClose(1006);
+    const reopened = await reopenedSocket();
+
+    expect(reopened.sent[0]).toEqual({ type: "auth", phoneSecret: PHONE_SECRET });
+    expect(reopened.sent[1]).toMatchObject({ type: "offer" });
+  });
+
+  it("keeps a peer connection that is still connected", async () => {
+    const { socket } = setup();
+    const peer = await phoneJoinedByViewer(socket);
+    peer.setState("connected");
+
+    socket.serverClose(1006);
+    const reopened = await reopenedSocket();
+
+    expect(FakePeerConnection.instances).toHaveLength(1);
+    expect(peer.closed).toBe(false);
+    expect(reopened.sentOfType("offer")).toHaveLength(0);
+  });
+
+  it("does not offer on the first connection, before any viewer has joined", async () => {
+    const { socket } = setup();
+
+    await settle();
+
+    expect(socket.sentOfType("offer")).toHaveLength(0);
+    expect(FakePeerConnection.instances).toHaveLength(0);
+  });
+
+  it("does not start a new offer when the viewer joins while the connection is already connected", async () => {
+    const { socket } = setup();
+    const peer = await phoneJoinedByViewer(socket);
+    peer.setState("connected");
+
+    socket.receive({ type: "peer-joined" });
+    await settle();
+
+    expect(FakePeerConnection.instances).toHaveLength(1);
+    expect(peer.closed).toBe(false);
+    expect(socket.sentOfType("offer")).toHaveLength(1);
+  });
+});
+
 describe("stopping", () => {
   it("tells the viewer, closes everything and does not reconnect", async () => {
     const { socket, statuses, publisher } = setup();

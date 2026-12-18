@@ -41,6 +41,7 @@ export function createWebrtcViewerSource(options: WebrtcViewerOptions): VideoSou
   let peer: RTCPeerConnection | null = null;
   let remoteFingerprint: string | null = null;
   let stopped = false;
+  let socketsOpened = 0;
   let retryTimer: ReturnType<typeof setTimeout> | undefined;
 
   function send(message: SignalMessage) {
@@ -103,6 +104,12 @@ export function createWebrtcViewerSource(options: WebrtcViewerOptions): VideoSou
   function openSocket() {
     const current = options.socketFactory(options.signalUrl);
     socket = current;
+    current.addEventListener("open", () => {
+      socketsOpened += 1;
+      // A reopened socket with no working video: ask the phone to offer again (the server relays this).
+      const isReconnect = socketsOpened > 1;
+      if (isReconnect && peer?.connectionState !== "connected") sendSignal(current, { type: "viewer-ready" });
+    });
     current.addEventListener("message", (event) => {
       const message = parseSignalMessage((event as MessageEvent).data);
       if (message && !stopped) void handle(message);

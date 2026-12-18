@@ -137,6 +137,85 @@ describe("answering", () => {
   });
 });
 
+describe("a newer offer", () => {
+  it("replaces a connection that is already set up and answers from the new one", async () => {
+    const { socket } = await started();
+    socket.receive(offerFrom("AA:11"));
+    await settle();
+    const first = FakePeerConnection.latest();
+    first.setState("connected");
+
+    socket.receive(offerFrom("BB:22"));
+    await settle();
+
+    const second = FakePeerConnection.latest();
+    expect(second).not.toBe(first);
+    expect(first.closed).toBe(true);
+    expect(second.remoteDescription).toMatchObject({ type: "offer" });
+    expect(socket.sentOfType("answer")).toHaveLength(2);
+  });
+
+  it("shows the new connection's status, not the closed one's", async () => {
+    const { socket, statuses } = await started();
+    socket.receive(offerFrom("AA:11"));
+    await settle();
+    const first = FakePeerConnection.latest();
+    socket.receive(offerFrom("BB:22"));
+    await settle();
+
+    FakePeerConnection.latest().setState("connected");
+    first.setState("failed");
+
+    expect(statuses.at(-1)).toBe("connected");
+  });
+});
+
+describe("asking the phone to offer again", () => {
+  async function reopenedViewerSocket(previous: FakeSocket) {
+    previous.serverClose(1006);
+    await vi.advanceTimersByTimeAsync(SOCKET_RETRY_DELAY_MS);
+    const reopened = FakeSocket.latest();
+    reopened.open();
+    return reopened;
+  }
+
+  it("sends viewer-ready when its socket reopens while not connected", async () => {
+    const { socket } = await started();
+
+    const reopened = await reopenedViewerSocket(socket);
+
+    expect(reopened.sentOfType("viewer-ready")).toEqual([{ type: "viewer-ready" }]);
+  });
+
+  it("sends viewer-ready when the socket reopens and the connection has failed", async () => {
+    const { socket } = await started();
+    socket.receive(offerFrom("AA:11"));
+    await settle();
+    FakePeerConnection.latest().setState("failed");
+
+    const reopened = await reopenedViewerSocket(socket);
+
+    expect(reopened.sentOfType("viewer-ready")).toHaveLength(1);
+  });
+
+  it("stays quiet when its socket reopens and the video is still connected", async () => {
+    const { socket } = await started();
+    socket.receive(offerFrom("AA:11"));
+    await settle();
+    FakePeerConnection.latest().setState("connected");
+
+    const reopened = await reopenedViewerSocket(socket);
+
+    expect(reopened.sentOfType("viewer-ready")).toHaveLength(0);
+  });
+
+  it("does not send viewer-ready on the first connection", async () => {
+    const { socket } = await started();
+
+    expect(socket.sentOfType("viewer-ready")).toHaveLength(0);
+  });
+});
+
 describe("status", () => {
   async function connected() {
     const context = await started();

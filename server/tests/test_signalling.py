@@ -221,6 +221,71 @@ class TestPeerJoined:
             assert viewer_ws.receive_json() == OFFER
 
 
+class TestViewerReady:
+    """A viewer that reconnected asks the server to prompt the phone to offer again."""
+
+    VIEWER_READY = {"type": "viewer-ready"}
+
+    def test_viewer_ready_reaches_the_phone_as_peer_joined(self, laptop: TestClient, phone: TestClient):
+        paired = create_paired_session(laptop, phone)
+
+        with phone_socket(phone, paired) as phone_ws, viewer_socket(laptop, paired) as viewer_ws:
+            assert phone_ws.receive_json() == PEER_JOINED  # from the viewer joining
+
+            viewer_ws.send_json(self.VIEWER_READY)
+
+            assert phone_ws.receive_json() == PEER_JOINED
+
+    def test_viewer_ready_is_not_passed_on_as_itself(self, laptop: TestClient, phone: TestClient):
+        paired = create_paired_session(laptop, phone)
+
+        with phone_socket(phone, paired) as phone_ws, viewer_socket(laptop, paired) as viewer_ws:
+            assert phone_ws.receive_json() == PEER_JOINED
+            viewer_ws.send_json(self.VIEWER_READY)
+            assert phone_ws.receive_json() == PEER_JOINED
+            viewer_ws.send_json(OFFER_MARKER := {"type": "candidate", "candidate": None})
+
+            assert phone_ws.receive_json() == OFFER_MARKER  # nothing else was queued in between
+
+    def test_viewer_ready_never_crosses_into_another_session(self, laptop: TestClient, phone: TestClient):
+        first = create_paired_session(laptop, phone)
+        second = create_paired_session(laptop, phone)
+
+        with ExitStack() as stack:
+            first_phone = stack.enter_context(phone_socket(phone, first))
+            first_viewer = stack.enter_context(viewer_socket(laptop, first))
+            second_phone = stack.enter_context(phone_socket(phone, second))
+            second_viewer = stack.enter_context(viewer_socket(laptop, second))
+            assert first_phone.receive_json() == PEER_JOINED
+            assert second_phone.receive_json() == PEER_JOINED
+
+            first_viewer.send_json(self.VIEWER_READY)
+            assert first_phone.receive_json() == PEER_JOINED
+            second_viewer.send_json({"type": "candidate", "candidate": None})
+
+            # The second phone's next message is the second viewer's candidate, not a stray peer-joined.
+            assert second_phone.receive_json() == {"type": "candidate", "candidate": None}
+
+    def test_a_phone_cannot_send_viewer_ready(self, laptop: TestClient, phone: TestClient):
+        paired = create_paired_session(laptop, phone)
+
+        with phone_socket(phone, paired) as phone_ws, viewer_socket(laptop, paired) as viewer_ws:
+            assert phone_ws.receive_json() == PEER_JOINED
+            phone_ws.send_json(self.VIEWER_READY)
+            phone_ws.send_json(OFFER)
+
+            assert viewer_ws.receive_json() == OFFER  # the viewer only sees the offer
+
+    def test_viewer_ready_with_no_phone_connected_is_dropped_without_error(
+        self, laptop: TestClient, phone: TestClient
+    ):
+        paired = create_paired_session(laptop, phone)
+
+        with viewer_socket(laptop, paired) as viewer_ws:
+            viewer_ws.send_json(self.VIEWER_READY)
+            viewer_ws.send_json({"type": "bye"})  # the socket is still healthy
+
+
 class TestReplacement:
     def test_a_second_phone_socket_replaces_the_first(self, laptop: TestClient, phone: TestClient):
         paired = create_paired_session(laptop, phone)

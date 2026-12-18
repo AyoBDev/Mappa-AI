@@ -5,6 +5,8 @@ export type SignalMessage =
   | { type: "ready" }
   | { type: "peer-joined" }
   | { type: "peer-left" }
+  /** Viewer to phone, via the server (which passes it on as `peer-joined`): "offer to me again". */
+  | { type: "viewer-ready" }
   | { type: "bye" }
   | { type: "offer"; sdp: string }
   | { type: "answer"; sdp: string }

@@ -18,6 +18,9 @@ ROLES = (PHONE, VIEWER)
 # Messages the hub passes on, unchanged, to the other peer. Anything else is dropped.
 FORWARDED_TYPES = frozenset({"offer", "answer", "candidate", "bye"})
 
+# A reconnected viewer sends this to ask the phone to offer again. The phone is sent PEER_JOINED.
+VIEWER_READY_TYPE = "viewer-ready"
+
 # Messages the hub itself sends.
 READY = {"type": "ready"}
 PEER_JOINED = {"type": "peer-joined"}
@@ -41,13 +44,18 @@ def other_role(role: str) -> str:
     return VIEWER if role == PHONE else PHONE
 
 
-def forwardable_text(text: str) -> bool:
-    """True when `text` is a JSON object whose type the hub is allowed to pass on."""
+def message_type(text: str) -> str | None:
+    """The `type` of a JSON object message, or None if `text` is anything else."""
     try:
         message = json.loads(text)
     except ValueError:
-        return False
-    return isinstance(message, dict) and message.get("type") in FORWARDED_TYPES
+        return None
+    return message.get("type") if isinstance(message, dict) else None
+
+
+def forwardable_text(text: str) -> bool:
+    """True when `text` is a JSON object whose type the hub is allowed to pass on."""
+    return message_type(text) in FORWARDED_TYPES
 
 
 class SignalHub:
@@ -84,6 +92,11 @@ class SignalHub:
 
     async def forward(self, session_id: str, sender_role: str, text: str) -> None:
         """Pass an allowed message to the other peer of the same session, unchanged."""
+        if sender_role == VIEWER and message_type(text) == VIEWER_READY_TYPE:
+            phone = self.peer(session_id, PHONE)
+            if phone is not None:
+                await self._send_quietly(phone, PEER_JOINED)
+            return
         if not forwardable_text(text):
             return
         target = self.peer(session_id, other_role(sender_role))

@@ -13,13 +13,19 @@ function Notice({ title, message, children }: { title: string; message?: string;
   );
 }
 
+/** After a page reload the laptop has no session; this tells the operator how to get one. */
+export const RELOAD_HINT = "Reloaded? Click Connect phone and scan again. On the phone, tap Stop first.";
+
 /** The left-column slot: no phone, QR card, live video, or what went wrong. */
 export function PhoneConnectionPanel({ phone }: { phone: PhoneConnection }) {
   switch (phone.phase) {
     case "idle":
       return (
         <div className="flex aspect-video max-h-[34vh] w-full items-center justify-center rounded-card bg-navy p-6 text-center">
-          <p className="type-body text-paper">No phone connected. Live video appears here once a phone is paired.</p>
+          <div className="space-y-2">
+            <p className="type-body text-paper">No phone connected. Live video appears here once a phone is paired.</p>
+            <p className="type-body text-paper">{RELOAD_HINT}</p>
+          </div>
         </div>
       );
     case "creating":

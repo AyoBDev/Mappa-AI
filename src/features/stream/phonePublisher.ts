@@ -116,13 +116,23 @@ export function createPhonePublisher(options: PhonePublisherOptions): PhonePubli
     connection.addEventListener("connectionstatechange", () => onConnectionStateChange(connection));
   }
 
+  function hasLiveConnection(): boolean {
+    return peer?.connectionState === "connected";
+  }
+
+  /** Replace the peer connection (same camera track) and offer on it. Never stops the camera. */
+  async function startFreshOffer() {
+    iceRestarts = 0;
+    newPeerConnection();
+    await offer(false);
+  }
+
   async function handle(message: SignalMessage) {
     switch (message.type) {
       case "peer-joined":
-        // A new viewer knows nothing of any earlier connection, so start clean.
-        iceRestarts = 0;
-        newPeerConnection();
-        await offer(false);
+        // A working connection is left alone, so repeated prompts cannot make the video flap.
+        if (hasLiveConnection()) break;
+        await startFreshOffer();
         break;
       case "answer":
         await peer?.setRemoteDescription({ type: "answer", sdp: message.sdp });
@@ -144,6 +154,9 @@ export function createPhonePublisher(options: PhonePublisherOptions): PhonePubli
     socket = current;
     current.addEventListener("open", () => {
       sendSignal(current, { type: "auth", phoneSecret: options.phoneSecret });
+      // The socket came back (the server may have restarted) and the old connection is not working:
+      // offer again rather than wait for a prompt that may never come.
+      if (peer && !hasLiveConnection()) void startFreshOffer();
     });
     current.addEventListener("message", (event) => {
       const message = parseSignalMessage((event as MessageEvent).data);

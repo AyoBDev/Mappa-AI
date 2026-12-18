@@ -69,6 +69,14 @@ describe("Command body", () => {
     await screen.findAllByRole("button", { name: /synthetic item D-001/ });
   });
 
+  it("tells the operator what to do after a reload", async () => {
+    setup();
+    expect(
+      screen.getByText("Reloaded? Click Connect phone and scan again. On the phone, tap Stop first."),
+    ).toBeInTheDocument();
+    await screen.findAllByRole("button", { name: /synthetic item D-001/ });
+  });
+
   it("shows 5 synthetic pins, each tagged DEMO / SYNTHETIC, plus the list", async () => {
     setup();
     await screen.findAllByRole("button", { name: /synthetic item D-001/ });
