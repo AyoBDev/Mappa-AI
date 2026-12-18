@@ -120,7 +120,8 @@ export function createWebrtcViewerSource(options: WebrtcViewerOptions): VideoSou
         emitter.set("offline");
         return;
       }
-      emitter.set("reconnecting");
+      // The video does not travel over this socket, so a connected video keeps its status.
+      if (peer?.connectionState !== "connected") emitter.set("reconnecting");
       retryTimer = setTimeout(openSocket, SIGNAL_RECONNECT_DELAY_MS);
     });
   }

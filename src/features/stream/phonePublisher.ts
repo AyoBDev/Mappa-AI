@@ -168,7 +168,8 @@ export function createPhonePublisher(options: PhonePublisherOptions): PhonePubli
       if (final === "failed") giveUp();
       else if (final) setStatus(final);
       else {
-        setStatus("reconnecting");
+        // The video does not travel over this socket, so a connected video stays live.
+        if (!hasLiveConnection()) setStatus("reconnecting");
         retryTimer = setTimeout(openSocket, SIGNAL_RECONNECT_DELAY_MS);
       }
     });

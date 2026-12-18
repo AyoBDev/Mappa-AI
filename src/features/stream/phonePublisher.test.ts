@@ -279,6 +279,18 @@ describe("recovering after the signalling socket reconnects", () => {
     expect(reopened.sentOfType("offer")).toHaveLength(0);
   });
 
+  it("stays live when the socket drops while the video is connected", async () => {
+    const { socket, statuses } = setup();
+    const peer = await phoneJoinedByViewer(socket);
+    peer.setState("connected");
+
+    socket.serverClose(1006);
+    await reopenedSocket();
+
+    expect(statuses.at(-1)).toBe("live");
+    expect(statuses).not.toContain("reconnecting");
+  });
+
   it("does not offer on the first connection, before any viewer has joined", async () => {
     const { socket } = setup();
 

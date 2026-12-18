@@ -170,6 +170,34 @@ describe("a newer offer", () => {
   });
 });
 
+describe("a signalling socket that drops while the video is connected", () => {
+  it("does not change the status: the video does not travel over that socket", async () => {
+    const { socket, statuses } = await started();
+    socket.receive(offerFrom("AA:11"));
+    await settle();
+    FakePeerConnection.latest().setState("connected");
+
+    socket.serverClose(1006);
+    await vi.advanceTimersByTimeAsync(SOCKET_RETRY_DELAY_MS);
+    FakeSocket.latest().open();
+
+    expect(statuses.at(-1)).toBe("connected");
+    expect(statuses).not.toContain("reconnecting");
+  });
+
+  it("still reconnects the socket", async () => {
+    const { socket } = await started();
+    socket.receive(offerFrom("AA:11"));
+    await settle();
+    FakePeerConnection.latest().setState("connected");
+
+    socket.serverClose(1006);
+    await vi.advanceTimersByTimeAsync(SOCKET_RETRY_DELAY_MS);
+
+    expect(FakeSocket.instances).toHaveLength(2);
+  });
+});
+
 describe("asking the phone to offer again", () => {
   async function reopenedViewerSocket(previous: FakeSocket) {
     previous.serverClose(1006);
