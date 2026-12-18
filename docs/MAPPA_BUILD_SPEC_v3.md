@@ -1,52 +1,76 @@
 ---
 title: "MAPPA: 24-Hour Hackathon Build Spec"
-version: "3.0 (supersedes v2 for the build; v2 remains the product vision)"
+version: "3.1, local-first (supersedes v2 for the build; v2 remains the product vision)"
 date: "18 December 2026"
 target_machine: "Apple M2 MacBook, 16 GB RAM, macOS"
 repo: "/Users/ayob/Documents/Kwara AI (existing Vite + React 19 + Tailwind v4 brand design system)"
+mode: "Local-first: the demo runs on a phone hotspot with no internet required"
 ---
 
 # 0. Read this first
 
-You are the implementation agent. The hackathon starts in about 24 hours. There is one solo founder, one laptop (Apple M2, 16 GB) and one phone. This document replaces v2 as the build instruction. v2 (`Mappa_Infrastructure_Platform_Live_Vision_Agent_Spec_v2.md`) is still the product vision and the honesty rules. Where they conflict, **this document wins**.
+You are the implementation agent. The hackathon starts in about 24 hours. There is one solo founder, one laptop (Apple M2, 16 GB), one **capture phone** and one **hotspot phone** (or MiFi). This document replaces v2 as the build instruction. v2 (`Mappa_Infrastructure_Platform_Live_Vision_Agent_Spec_v2.md`) is still the product vision and the honesty rules. Where they conflict, **this document wins**.
 
 The one thing that must work:
 
 **Phone camera → live video on laptop → real AI boxes on sampled frames → save one as an evidence-backed observation on a map → human review → same observation seen through 4 domain lenses.**
+
+**Local-first means:** at demo time, the laptop and the capture phone join the same hotspot, and **everything runs on the laptop**: the web app, the API, the AI model, the map tiles and the video connection. Internet is not required at demo time. It is only needed once, before the event, to download packages, the model and the map (Section 0.2).
 
 Everything else is secondary. If you are running out of time, cut from the bottom of the priority list in Section 9, never from the honesty rules in Section 2.
 
 ## 0.1 Working rules
 
 1. Do not ask the founder routine implementation questions. Decide, record it in `DECISIONS.md`, and continue.
-2. The folder is not a git repo yet. First action: `git init`, add `worktrees/`, `node_modules/`, `.venv/`, `server/data/`, `.env` to `.gitignore`, commit the existing design system as the baseline commit. Then work on a branch.
+2. Git is already set up. `main` holds the baseline design system. Work in the worktree `worktrees/mappa-build` on branch `mappa-build`. Commit after each block in Section 9.
 3. Keep the existing package manager for the frontend (npm, there is a `package-lock.json`). Use `uv` for Python.
 4. Reuse the existing brand components in `src/components/ui` and `src/components/brand`. Do not install a second component library.
-5. Do not create accounts, accept terms or enter credentials on the founder's behalf. Where a step needs an account (LiveKit Cloud), write the exact steps in the README and stop at that point for the founder.
-6. Every hour or so, the app must still start and the last working feature must still work. Commit after each phase.
+5. Do not create accounts, accept terms or enter credentials on the founder's behalf. Nothing in the local-first path needs an account.
+6. Every hour or so, the app must still start and the last working feature must still work.
 7. Before reporting done: `npm run typecheck`, `npm run build`, `npm test` (vitest), `uv run pytest`. Fix failures.
-8. Final report: what works, what is simulated, what needs credentials, how to pair a phone, how to run the demo, known limitations. Be exact. Do not round "mostly works" up to "works".
+8. Final report: what works, what is simulated, what was verified on a real phone and what was not, how to pair a phone, how to run the demo, known limitations. Be exact. Do not round "mostly works" up to "works".
+
+## 0.2 Internet-once checklist (do this first, while online)
+
+The laptop was offline when this spec was written (`brew` could not resolve `formulae.brew.sh`). Nothing can be built until these downloads are done. Do them all in one online session, then verify offline (Wi-Fi off) that the app still starts.
+
+| # | Download | Command / source | Size (approx.) |
+|---|---|---|---|
+| 1 | uv, mkcert | `brew install uv mkcert` (add `certs/` to `.gitignore`) | small |
+| 2 | Python 3.12 | `uv python install 3.12` | ~50 MB |
+| 3 | Python deps | `cd server && uv sync` (torch, transformers, fastapi, pillow, etc.) | ~1 GB |
+| 4 | Frontend deps | `npm install` | ~200 MB |
+| 5 | Vision model | `uv run python scripts/download_model.py` caches `IDEA-Research/grounding-dino-tiny` and `google/owlvit-base-patch32` in the Hugging Face cache | ~1–2 GB |
+| 6 | Offline Ilorin map | `pmtiles` CLI from github.com/protomaps/go-pmtiles releases, then `pmtiles extract https://build.protomaps.com/<YYYYMMDD>.pmtiles public/maps/ilorin.pmtiles --bbox=4.45,8.38,4.70,8.60 --maxzoom=15` (pick a current build date from maps.protomaps.com/builds) | ~10–40 MB |
+| 7 | Map fonts and sprites | Copy the needed glyph PBFs (e.g. Noto Sans Regular/Medium) and sprites from github.com/protomaps/basemaps-assets into `public/maps/` | ~5 MB |
+| 8 | Founder's own media | Real Ilorin photos (6–10) and one short real clip in `public/demo/` | varies |
+
+Then set `HF_HUB_OFFLINE=1` in `.env` so the model never tries to reach the internet at demo time.
+
+**Offline check (exit of Block A):** with Wi-Fi off, `./scripts/dev.sh` starts, `/api/health` reports the model `ready`, and the map renders Ilorin from the local file.
 
 ---
 
 # 1. What changed from v2 and why (review summary)
 
-| # | v2 said | v3 says | Why |
+| # | v2 said | v3.1 says | Why |
 |---|---|---|---|
 | 1 | Next.js + TypeScript | **Keep the existing Vite + React + TS + Tailwind v4 app** | The brand design system already exists here. A Next.js migration costs hours and gains nothing for a demo. v2 itself says "reuse the existing stack". |
-| 2 | Next.js API routes + separate Python vision worker | **One Python FastAPI server** for API, vision, storage and LiveKit tokens | One backend process, one language, fewer moving parts for a solo founder. The vision code stays behind an adapter so it can be split out later. |
-| 3 | PostgreSQL + PostGIS + Supabase (Auth, Storage, Realtime) | **SQLite file + JPEGs on local disk**, plain lat/lon columns | No accounts, no network dependency, no migrations server. Schema is written so it can move to Postgres/PostGIS later. Nothing in the 4-minute demo needs spatial SQL. |
+| 2 | Next.js API routes + separate Python vision worker | **One Python FastAPI server** for API, vision, storage and video signalling | One backend process, one language, fewer moving parts for a solo founder. The vision code stays behind an adapter so it can be split out later. |
+| 3 | PostgreSQL + PostGIS + Supabase (Auth, Storage, Realtime) | **SQLite file + JPEGs on local disk**, plain lat/lon columns | No accounts, no internet, no migrations server. Schema is written so it can move to Postgres/PostGIS later. Nothing in the 4-minute demo needs spatial SQL. |
 | 4 | 10 tables incl. `devices`, `assets`, `assertions`, `domain_assessments` | **7 tables** (Section 5). Assets/assertions deferred. Domain views computed at read time from pack JSON | Assets and assertions never appear on screen in the demo script. Computing domain views at read time also guarantees the observation is never mutated by a domain switch. |
 | 5 | GroundingDINO, `VISION_DEVICE=cpu`, < 2.5 s target | **`IDEA-Research/grounding-dino-tiny` via Hugging Face `transformers` on Apple MPS**, benchmarked in hour 1, with **OWL-ViT** as the documented fallback | GroundingDINO-base on CPU is too slow for the 2.5 s target. Tiny on the M2 GPU (MPS) is the realistic laptop option. The official GroundingDINO repo needs CUDA ops; the `transformers` port does not. |
 | 6 | Boxes drawn over the live video, with alignment logic | **Boxes drawn on an "AI view" panel showing the exact frame that was analysed** | Removes the whole timestamp-alignment problem. Boxes can never sit on the wrong imagery. This is the honest version and it is simpler. |
-| 7 | Phone reaches the laptop "over HTTPS" (unspecified) | **Cloudflare quick tunnel** (`cloudflared`) in front of the Vite dev server | Phones need HTTPS for camera and GPS. A quick tunnel needs no account. Video goes phone → LiveKit Cloud directly, so the tunnel only carries the page and API calls. |
-| 8 | Telemetry endpoint had no auth | **Phone gets a per-session secret at pairing**; telemetry requires it | Otherwise anyone with the tunnel URL can post fake GPS. |
-| 9 | "One protected demo reviewer account" | **Reviewer routes only accept requests that did not come through the tunnel** (no `Cf-Connecting-IP` header) | Hackathon-grade, zero-setup protection: the desktop uses `localhost`, the phone uses the tunnel. Documented as not production auth. |
-| 10 | "Ask Mappa" (LLM implied) | **Rule-based Ask Mappa**: fixed intents, answers built from DB rows, always cites IDs | Grounded by construction, works offline, no API key, cannot hallucinate. An LLM layer is a post-hackathon option. |
-| 11 | Assumed an outdoor road scene | **Plan for an indoor venue**: low-accuracy GPS, a manual location fallback, and printed photos of real Ilorin scenes as the target | Hackathon halls are indoors. GPS will be poor and there is no road. Pointing a live phone at a labelled printed photo is honest live inference. |
-| 12 | ONNX Runtime note: "no WebGPU on Safari/iOS" | **Removed** | In-browser inference is not in this build, and that compatibility claim is likely out of date. |
-| 13 | Lint required | **Typecheck + build + tests**; do not add ESLint now | The repo has no linter. Adding one is time spent on something judges never see. |
-| 14 | Status colours not specified | **No new colours**. States use text + fill + pattern from existing tokens (Section 7) | The brand rules forbid colours outside the tokens, including red/amber. |
+| 7 | LiveKit Cloud WebRTC | **Direct phone-to-laptop WebRTC over the hotspot**, signalled through FastAPI. LiveKit is not built in this version | No account, no internet, no third-party server. On one local network the two browsers can connect directly. |
+| 8 | Phone reaches the laptop "over HTTPS" (unspecified) | **The laptop serves HTTPS itself on the hotspot network**, using an `mkcert` certificate for its LAN IP | Phones need a secure page for camera and GPS. A tunnel would need internet. |
+| 9 | Telemetry endpoint had no auth | **Phone gets a per-session secret at pairing**; telemetry and signalling require it | Otherwise anyone on the network can post fake GPS or inject video. |
+| 10 | "One protected demo reviewer account" | **Reviewer routes only accept requests from the laptop itself (loopback)** | Hackathon-grade, zero-setup protection: the desktop uses `localhost`, the phone uses the LAN IP. Documented as not production auth. |
+| 11 | Online map tiles | **Offline PMTiles extract of Ilorin** served from the laptop; online style optional | The map works with no internet and needs no tile provider terms at demo time. |
+| 12 | "Ask Mappa" (LLM implied) | **Rule-based Ask Mappa**: fixed intents, answers built from DB rows, always cites IDs | Grounded by construction, works offline, no API key, cannot hallucinate. An LLM layer is a post-hackathon option. |
+| 13 | Assumed an outdoor road scene | **Plan for an indoor venue**: low-accuracy GPS, a manual location fallback, and printed photos of real Ilorin scenes as the target | Hackathon halls are indoors. GPS will be poor and there is no road. Pointing a live phone at a labelled printed photo is honest live inference. |
+| 14 | ONNX Runtime note: "no WebGPU on Safari/iOS" | **Removed** | In-browser inference is not in this build, and that compatibility claim is likely out of date. |
+| 15 | Lint required | **Typecheck + build + tests**; do not add ESLint now | The repo has no linter. Adding one is time spent on something judges never see. |
+| 16 | Status colours not specified | **No new colours**. States use text + fill + pattern from existing tokens (Section 7) | The brand rules forbid colours outside the tokens, including red/amber. |
 
 ---
 
@@ -59,7 +83,7 @@ Everything else is secondary. If you are running out of time, cut from the botto
 5. Never show `LIVE` unless frames are actually arriving (checked by the video element's frame callback within the last 2 s).
 6. Seed data is visibly marked `DEMO / SYNTHETIC` everywhere it appears (list, map marker, detail page). Seed coordinates are labelled synthetic.
 7. Manual location is labelled `MANUAL LOCATION`. Never fabricate GPS.
-8. Fallback video (WebSocket relay or prerecorded clip) is labelled `DEMO FALLBACK` / `PRERECORDED DEMO CLIP` for the whole time it is on screen.
+8. Fallback video (frame relay or prerecorded clip) is labelled `DEMO FALLBACK` / `PRERECORDED DEMO CLIP` for the whole time it is on screen.
 9. No audio. No face, plate or person identification. No raw video storage: only frames the operator chooses to save.
 10. Insurance view never shows a risk score or premium. Telecom view never claims signal/RF quality. Emergency view never declares an incident or dispatches. No claims of any official integration.
 
@@ -68,71 +92,65 @@ Everything else is secondary. If you are running out of time, cut from the botto
 # 3. Architecture
 
 ```
-┌─────────── Phone (Safari / Chrome) ───────────┐
-│ https://<random>.trycloudflare.com/capture/:t  │
-│  getUserMedia (rear, no audio)                 │
-│  watchPosition                                 │
-└──────┬───────────────────────────┬─────────────┘
-       │ WebRTC video (direct)     │ HTTPS: pair, telemetry
-       ▼                           ▼
- ┌──────────────┐        ┌─────────────────────┐
- │ LiveKit Cloud│        │ cloudflared tunnel   │
- └──────┬───────┘        └─────────┬───────────┘
-        │ video                     ▼
-        │              ┌──────────────────────────────┐
-        │              │ Vite dev server :5173          │
-        │              │  proxies /api → :8000          │
-        │              └─────────┬────────────────────┘
-        ▼                        ▼
- ┌───────────────────────────────────────────────┐
- │ Laptop browser: http://localhost:5173/command  │
- │  LiveKit subscriber → <video>                  │
- │  FrameSampler (1 fps, one in flight) ──POST──┐ │
- └──────────────────────────────────────────────┼─┘
-                                                ▼
-                     ┌────────────────────────────────────┐
-                     │ FastAPI :8000 (uv, Python 3.12)     │
-                     │  routes: sessions, pairing,         │
-                     │  telemetry, vision, observations,   │
-                     │  review, domain packs, ask, demo    │
-                     │  VisionAdapter → GroundingDINO tiny │
-                     │  SQLite: server/data/mappa.db       │
-                     │  JPEGs:  server/data/evidence/      │
-                     └────────────────────────────────────┘
+            Hotspot Wi-Fi (no internet needed), e.g. 172.20.10.0/28
+ ┌──────────── Capture phone (Safari / Chrome) ────────────┐
+ │ https://<laptop-LAN-IP>:5173/capture/:token              │
+ │  getUserMedia (rear, no audio) · watchPosition           │
+ │  RTCPeerConnection (sendonly video)                      │
+ └───────┬───────────────────────────────┬─────────────────┘
+         │ WebRTC media, peer-to-peer    │ HTTPS + WSS: pair, telemetry,
+         │ over the hotspot LAN          │ signalling (offer/answer/ICE)
+         ▼                               ▼
+ ┌─────────────────────────── Laptop ───────────────────────────────┐
+ │  Vite HTTPS server :5173 (mkcert cert, host 0.0.0.0)              │
+ │   serves the app + /maps/ilorin.pmtiles; proxies /api → :8000     │
+ │                                                                    │
+ │  Browser: https://localhost:5173/command                           │
+ │   RTCPeerConnection (recvonly) → <video>                           │
+ │   FrameSampler (1 fps, one in flight) ──POST /api/vision──┐        │
+ │                                                          ▼        │
+ │  FastAPI :8000 (127.0.0.1 only, uv, Python 3.12)                   │
+ │   sessions · pairing · telemetry · signalling WS · vision ·        │
+ │   observations · review · domain packs · ask · demo                │
+ │   VisionAdapter → GroundingDINO tiny on MPS (HF cache, offline)    │
+ │   SQLite server/data/mappa.db · JPEGs server/data/evidence/        │
+ └────────────────────────────────────────────────────────────────────┘
 ```
 
 Key points:
 
-- The desktop opens `http://localhost:5173`. The phone opens the tunnel URL. Both hit the same Vite server, which proxies `/api` to FastAPI.
-- Video never passes through the tunnel or FastAPI. It goes phone → LiveKit Cloud → desktop.
+- The desktop opens `https://localhost:5173`. The phone opens `https://<laptop-LAN-IP>:5173`. Both hit the same Vite server, which proxies `/api` (HTTP and WebSocket) to FastAPI. FastAPI binds to `127.0.0.1` only, so the phone can reach it only through the Vite proxy.
+- Video goes phone → laptop browser directly (WebRTC). It never passes through FastAPI.
 - The desktop samples frames from its own `<video>` element and posts them to FastAPI. Only one request is in flight at a time; if the previous inference has not returned, the tick is skipped. This is the "drop stale frames" rule, implemented by backpressure.
-- All internet dependencies at demo time: LiveKit Cloud, the tunnel, map tiles. Plan the network (Section 10).
+- Nothing at demo time needs the internet.
 
 ## 3.1 Tech choices
 
 | Layer | Choice | Notes |
 |---|---|---|
-| Frontend | Existing Vite 8 + React 19 + TS + Tailwind v4 | add `react-router-dom`, `livekit-client`, `maplibre-gl`, `qrcode.react`, `zod`, `vitest` |
-| Map tiles | OpenFreeMap style `https://tiles.openfreemap.org/styles/liberty` | Free, no key, OSM-based. Keep the OSM attribution visible. Never use `tile.openstreetmap.org`. Put the URL in config. |
+| Frontend | Existing Vite 8 + React 19 + TS + Tailwind v4 | add `react-router-dom`, `maplibre-gl`, `pmtiles`, `@protomaps/basemaps`, `qrcode.react`, `zod`, `vitest` |
+| HTTPS on LAN | `mkcert` certificate for `localhost`, `127.0.0.1` and the laptop's current LAN IP, loaded by Vite `server.https` | Phone must trust the mkcert root CA once (Section 10.1). Fallback: `@vitejs/plugin-basic-ssl` self-signed cert with a one-time "proceed anyway" tap on the phone; verify camera access still works on the actual phone. |
+| Video | Browser `RTCPeerConnection`, no SFU. Signalling over a FastAPI WebSocket. `iceServers: []` on the LAN (optional STUN only if `STUN_URLS` is set) | See Section 4.4. |
+| Map | MapLibre GL JS + `pmtiles` protocol, local `public/maps/ilorin.pmtiles`, style built with `@protomaps/basemaps`, local glyphs/sprites | Keep "© OpenStreetMap contributors" attribution visible. If `VITE_MAP_MODE=online`, use OpenFreeMap `https://tiles.openfreemap.org/styles/liberty` instead. Never use `tile.openstreetmap.org`. Check the current `@protomaps/basemaps` API at install time; it has changed between major versions. |
 | Backend | FastAPI + Uvicorn, Pydantic v2, `sqlite3` (stdlib) or SQLModel | Python **3.12** pinned with uv. The machine's default Python 3.15 may not have PyTorch wheels yet. |
-| Vision | `torch` (MPS), `transformers`, `Pillow` | Model `IDEA-Research/grounding-dino-tiny`. Fallback `google/owlvit-base-patch32`. Check each model card's licence when downloading; record it in `THIRD_PARTY_NOTICES.md`. |
-| Video | LiveKit Cloud + `livekit-client` (browser) + `livekit-api` (Python, token minting + room deletion) | Founder creates the LiveKit Cloud project. Check the current free-tier limits on livekit.io; do not assume them. |
-| HTTPS for phone | `cloudflared tunnel --url http://localhost:5173` | No account needed. URL changes every run (handled by `scripts/dev.sh`). |
+| Vision | `torch` (MPS), `transformers`, `Pillow` | Model `IDEA-Research/grounding-dino-tiny`. Fallback `google/owlvit-base-patch32`. Check each model card's licence when downloading; record it in `THIRD_PARTY_NOTICES.md`. Run with `HF_HUB_OFFLINE=1`. |
 | Tests | `vitest` (frontend), `pytest` + `httpx` TestClient (backend) | |
 
 ## 3.2 Repository layout to add
 
 ```
 docs/                     this spec
+certs/                    gitignored: mkcert cert + key for the current LAN IP
 server/
   pyproject.toml          uv project, python = "==3.12.*"
   app/
-    main.py               FastAPI app, router registration, CORS for localhost only
+    main.py               FastAPI app, router registration
     config.py             all env/config values in one place
     db.py                 SQLite connection + schema creation + seed
-    security.py           token generation/hashing, tunnel detection
-    routes/               sessions.py, telemetry.py, vision.py, observations.py,
-                          domain_packs.py, ask.py, demo.py
+    security.py           token generation/hashing, loopback guard
+    signalling.py         WebSocket hub: one phone + one viewer per session
+    routes/               sessions.py, telemetry.py, signalling.py, relay.py,
+                          vision.py, observations.py, domain_packs.py, ask.py, demo.py
     vision/
       adapter.py          VisionAdapter protocol + factory
       grounding_dino.py   transformers implementation
@@ -145,8 +163,13 @@ server/
       intents.py          rule-based Ask Mappa
   data/                   gitignored: mappa.db, evidence/*.jpg
   tests/
-  scripts/benchmark_model.py
-scripts/dev.sh            starts FastAPI, Vite, cloudflared; prints the phone URL
+  scripts/download_model.py, benchmark_model.py
+scripts/
+  dev.sh                  detects LAN IP, (re)makes cert if IP changed, starts FastAPI + Vite, prints phone URL
+  make_cert.sh            mkcert for localhost, 127.0.0.1 and the LAN IP
+public/
+  maps/                   ilorin.pmtiles, glyphs, sprites
+  demo/                   founder's real photos and clip
 src/
   pages/                  Landing, Command, Capture, Pair, ObservationDetail, Demo
   features/
@@ -160,6 +183,8 @@ THIRD_PARTY_NOTICES.md
 
 Keep business logic out of React components and route handlers: put it in `features/*/` hooks/services and `server/app/*` modules.
 
+The desktop's video area reads from a `VideoSource` interface (`webrtc | relay | prerecorded`) exposing `getVideoElementOrCanvas()` and a `status`. The FrameSampler only talks to that interface, so switching sources never touches the AI code. A future LiveKit source would be one more implementation.
+
 ---
 
 # 4. Pairing, phone capture and streaming
@@ -167,30 +192,28 @@ Keep business logic out of React components and route handlers: put it in `featu
 ## 4.1 Pairing flow
 
 1. Desktop clicks **Connect phone** → `POST /api/capture-sessions`.
-2. Server creates a session: random room name `mappa-<12 random chars>`, a pairing token (`secrets.token_urlsafe(24)`), and a 6-digit pairing code. It stores **SHA-256 hashes only**. Expiry: 10 minutes.
-3. Response gives the desktop `pairingUrl = {PUBLIC_APP_URL}/capture/{token}` and the code. Desktop shows a QR code (`qrcode.react`) and the code in large type.
+2. Server creates a session: a pairing token (`secrets.token_urlsafe(24)`) and a 6-digit pairing code. It stores **SHA-256 hashes only**. Expiry: 10 minutes.
+3. Response gives the desktop `pairingUrl = {PUBLIC_APP_URL}/capture/{token}` and the code. `PUBLIC_APP_URL` is `https://<laptop-LAN-IP>:5173`, set by `scripts/dev.sh`. Desktop shows a QR code (`qrcode.react`), the code in large type, and the URL in small text.
 4. Phone opens the URL (or goes to `/pair` and types the code).
-5. Phone shows "Join *Mappa session*?" with a privacy note (camera only, no audio, location for map, video not recorded) and a **Join** button. Permissions are requested from this tap (iOS needs a user gesture).
-6. `POST /api/capture-sessions/pair` with token or code → server checks hash, expiry and that it has not been used, marks it used, and returns:
-   - `livekitUrl`, a publish-only LiveKit token (TTL 2 h, identity `phone-<session>`, `canPublish: true`, `canSubscribe: false`)
-   - `phoneSecret`: a new random secret for telemetry (hash stored)
-7. Phone publishes its camera track. Desktop polls `GET /api/capture-sessions/{id}` every 2 s (no websocket needed) and fetches a subscribe-only viewer token once status is `paired`.
-8. Desktop shows `LIVE` only when the subscribed video track is producing frames (`requestVideoFrameCallback`, last frame < 2 s ago).
+5. Phone shows "Join *Mappa session*?" with a privacy note (camera only, no audio, location for map, video not recorded) and a **Join** button. Permissions are requested from this tap (iOS needs a user gesture). If `window.isSecureContext` is false or `navigator.mediaDevices` is missing, show "This page is not secure, so the camera cannot open. See setup step 'Trust the laptop certificate'." instead of a broken camera.
+6. `POST /api/capture-sessions/pair` with token or code → server checks hash, expiry and that it has not been used, marks it used, and returns `{ sessionId, phoneSecret }`. `phoneSecret` is a new random secret (hash stored) used for telemetry, signalling and relay.
+7. Phone opens the signalling WebSocket and starts WebRTC (Section 4.4). Desktop polls `GET /api/capture-sessions/{id}` every 2 s and opens its own signalling socket once status is `paired`.
+8. Desktop shows `LIVE` only when the video is producing frames (`requestVideoFrameCallback`, last frame < 2 s ago).
 
 Rules:
 - Pairing code: max 5 failed attempts per session, then the session is `failed`.
 - Expired or reused token → 410 with a clear phone message ("This link has expired. Ask for a new code.").
-- **Stop session** (desktop) → status `ended`, server deletes the LiveKit room via `livekit-api`, phone sees "Session ended" on its next telemetry response (403) or LiveKit disconnect event.
+- **Stop session** (desktop) → status `ended`, server sends `{type:"bye"}` on both sockets and closes them; phone stops its tracks and shows "Session ended". Telemetry after that → 403.
 
 ## 4.2 Phone capture page `/capture/:token`
 
 Mobile-first, brand styled (Section 7). Shows:
 - Session name, Join button, permission explanation.
 - Rear camera preview: `<video playsinline muted autoplay>`. Constraints: `{ audio: false, video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 20, max: 24 } } }`. Use the negotiated resolution and show it.
-- Stream status pill: Connecting / Live / Reconnecting / Stopped (from LiveKit `ConnectionState`).
+- Stream status pill: Connecting / Live / Reconnecting / Stopped (from `RTCPeerConnection.connectionState`).
 - GPS status pill: Acquiring / Located / Low accuracy (> 50 m) / Unavailable, with lat/lon/accuracy as small text.
-- A visible "Camera is on" indicator while publishing.
-- Pause / Resume (mute/unmute the track) and Stop.
+- A visible "Camera is on" indicator while sending.
+- Pause / Resume (`track.enabled = false/true`) and Stop.
 - Screen Wake Lock (`navigator.wakeLock.request("screen")`) while live, if supported. Re-request on `visibilitychange`.
 - Camera denied → clear instructions for iOS Settings › Safari › Camera and for Chrome site settings. Do not claim connected.
 - GPS state is independent of camera state. Camera can be live with location unavailable.
@@ -199,20 +222,30 @@ Note: v2 put a Capture Observation button on the phone. **Drop it for this build
 
 ## 4.3 Telemetry
 
-- `navigator.geolocation.watchPosition` with `enableHighAccuracy: true`.
+- `navigator.geolocation.watchPosition` with `enableHighAccuracy: true`. Indoors on a hotspot with no internet, the phone has only GPS satellites (no Wi-Fi/cell assistance), so expect slow or no fixes. That is normal; show it honestly.
 - Send to `POST /api/capture-sessions/{id}/telemetry` (header `X-Phone-Secret`) at most every 5 s, or sooner if moved > 10 m. Body: `capturedAt` (phone clock), `latitude`, `longitude`, `accuracyM`, optional `headingDeg`.
-- Server also stores `receivedAt` (server clock). Use `receivedAt` for matching to frames, because desktop and phone clocks can differ.
+- Server also stores `receivedAt` (server clock). Use `receivedAt` for matching to frames, because desktop and phone clocks can differ (and may drift further with no internet time sync).
 - Do not invent points. If the browser gives none, send nothing and show Unavailable.
 
-## 4.4 Fallback transport (build only if needed)
+## 4.4 Local WebRTC transport (primary)
 
-If LiveKit keys are not in `.env` by **hour 3**, or LiveKit cannot connect from the venue network during rehearsal, build the fallback:
-- Phone draws its camera to a canvas at 4 fps, JPEG quality 0.6, 640 px wide, sends over a WebSocket `/api/relay/{sessionId}/publish` (authenticated by `phoneSecret`).
-- Server relays the latest frame only (no queue) to desktop subscribers on `/api/relay/{sessionId}/view`.
-- Desktop renders frames into an `<img>`/canvas, and the FrameSampler reads from that instead of `<video>` (same interface: `getCurrentFrame(): ImageBitmap | null`).
-- Label `DEMO FALLBACK: LOW FRAME RATE RELAY` permanently while in use.
+Signalling: WebSocket `GET /api/signal/{sessionId}?role=phone|viewer` (through the Vite proxy, `wss://`).
+- The phone's first message must be `{type:"auth", phoneSecret}`; the server closes the socket if it is wrong. Never put the secret in the URL.
+- The viewer socket is a reviewer route (loopback only, Section 6.1).
+- The server holds at most one phone and one viewer per session and forwards JSON messages between them unchanged: `offer`, `answer`, `candidate`, `bye`. When the second peer joins, it sends `{type:"peer-joined"}` to the phone, which then (re)sends an offer. A new connection for the same role replaces the old one.
 
-Also keep a **prerecorded clip** (`public/demo/clip.mp4`, founder-captured, real footage) that can be the video source, labelled `PRERECORDED DEMO CLIP`. The real AI still runs on its frames. Build this as an alternate source for the same FrameSampler (about 30 minutes of work, high value as insurance).
+Peer connection:
+- Phone is the offerer: `pc.addTransceiver(cameraTrack, { direction: "sendonly" })`. Viewer answers with recvonly and attaches the remote stream to `<video playsinline muted autoplay>`.
+- `iceServers: []` by default (same LAN, host candidates only). If `VITE_STUN_URLS` is set (online mode), include it.
+- Cap the sender at about 2.5 Mbps (`sender.setParameters` with `encodings[0].maxBitrate`) so a weak hotspot does not stall.
+- On `connectionState === "failed"`, the phone re-offers with `iceRestart: true`, up to 3 times, then shows "Connection failed, try the fallback".
+- Expected behaviour to verify in Block A: browsers normally hide local IPs behind `.local` mDNS names, but a page that has camera permission (the phone) exposes its real IP, so the laptop can reach the phone directly even if mDNS does not work on the hotspot. **This must be tested on the real hotspot and phone in Block A**, not assumed.
+
+## 4.5 Fallbacks
+
+1. **Frame relay (build in Block D if WebRTC fails the Block A spike, otherwise Block G):** phone draws the camera to a canvas at 6–8 fps, JPEG quality 0.6, 960 px wide, and sends binary frames on WebSocket `/api/relay/{sessionId}/publish` (first message: auth with `phoneSecret`). Server keeps only the latest frame (no queue) and pushes it to the viewer on `/api/relay/{sessionId}/view`. Desktop draws frames to a canvas; the FrameSampler reads from it through the same `VideoSource` interface. Label `DEMO FALLBACK: FRAME RELAY` while in use. On a LAN this is fairly smooth and avoids every WebRTC/ICE issue.
+2. **Prerecorded clip:** `public/demo/clip.mp4`, founder-captured real footage, as a `VideoSource`, labelled `PRERECORDED DEMO CLIP`. The real AI still runs on its frames. About 30 minutes of work; always build it.
+3. **LiveKit / Cloudflare tunnel:** not built in this version. Note it in the README as the path for a future internet-connected deployment.
 
 ---
 
@@ -222,12 +255,12 @@ Create tables on startup if missing (no migration framework). Use TEXT UUIDs, IS
 
 ```sql
 capture_sessions (
-  id TEXT PK, room_name TEXT UNIQUE NOT NULL,
+  id TEXT PK,
   pairing_token_hash TEXT, pairing_code_hash TEXT,
   pairing_expires_at TEXT, pairing_used_at TEXT, failed_pair_attempts INTEGER DEFAULT 0,
   phone_secret_hash TEXT, device_label TEXT,
   status TEXT NOT NULL,            -- created|paired|ended|failed (LIVE is a UI state from fresh frames, not a DB state)
-  transport TEXT,                  -- livekit|relay|prerecorded
+  transport TEXT,                  -- webrtc_local|relay|prerecorded
   created_at TEXT, started_at TEXT, ended_at TEXT,
   is_demo INTEGER DEFAULT 0
 )
@@ -298,13 +331,14 @@ All bodies validated with Pydantic (server) and zod (client). Errors: `{ "error"
 
 | Method & path | Caller | Purpose |
 |---|---|---|
-| `GET /api/health` | desktop | `{ db, vision: {status, model, device}, livekit: configured\|missing, publicAppUrl }`. Drives the status pills. |
+| `GET /api/health` | desktop | `{ db, vision: {status, model, device}, publicAppUrl, lanIp, certCoversLanIp, mapMode }`. Drives the status pills and the `/demo` checklist. |
 | `POST /api/capture-sessions` | reviewer | Create session (Section 4.1). |
 | `GET /api/capture-sessions/{id}` | reviewer | Status, last telemetry, transport. |
-| `POST /api/capture-sessions/pair` | phone | `{ token? , code?, deviceLabel }` → LiveKit publish token + `phoneSecret`. |
-| `POST /api/capture-sessions/{id}/viewer-token` | reviewer | Subscribe-only LiveKit token. |
+| `POST /api/capture-sessions/pair` | phone | `{ token? , code?, deviceLabel }` → `{ sessionId, phoneSecret }`. |
+| `WS /api/signal/{id}?role=phone\|viewer` | phone (auth message) / reviewer | WebRTC signalling (Section 4.4). |
+| `WS /api/relay/{id}/publish`, `WS /api/relay/{id}/view` | phone (auth message) / reviewer | Frame relay fallback (Section 4.5). |
 | `POST /api/capture-sessions/{id}/telemetry` | phone (`X-Phone-Secret`) | Store a telemetry point. 403 if session ended. |
-| `POST /api/capture-sessions/{id}/end` | reviewer | End session, delete LiveKit room. |
+| `POST /api/capture-sessions/{id}/end` | reviewer | End session, send `bye`, close sockets. |
 | `POST /api/vision/infer-frame` | reviewer | multipart: `frame` (JPEG ≤ 800 px long side), `captureSessionId`, `frameTimestamp`, `domainPackId`. Returns v2 §7.4 schema plus `compute_device`. |
 | `POST /api/observations` | reviewer | multipart: `frame` (the exact JPEG that was analysed), `inferenceId`, `detectionId?`, `captureSessionId`, `observedAt`, `note?`, optional `manualLocation {lat, lon}`. Server picks the telemetry point with the nearest `received_at` within ±30 s; else manual if given (`location_source=manual`); else `none`. Returns `{ id, reviewState: "needs_review" }`. |
 | `GET /api/observations?sessionId=&status=&includeSynthetic=` | reviewer | List, newest first, limit/offset. |
@@ -318,7 +352,13 @@ All bodies validated with Pydantic (server) and zod (client). Errors: `{ "error"
 
 ## 6.1 Reviewer-route protection (hackathon grade)
 
-`cloudflared` adds a `Cf-Connecting-IP` header to every tunnelled request. Reviewer routes return 403 if that header is present. The desktop on `localhost` never has it; the phone always does. Phone routes (`pair`, `telemetry`, relay publish) are the only ones allowed through the tunnel. Write a test for this. Document in the README that this is not real authentication and must be replaced before any deployment.
+Reviewer routes accept a request only if the **original client is the laptop itself** (`127.0.0.1` or `::1`).
+- FastAPI binds to `127.0.0.1`, so every request reaches it through the Vite proxy. Configure the Vite proxy with `xfwd: true` so it appends `X-Forwarded-For` with the real client address.
+- The guard reads the **right-most** `X-Forwarded-For` value (the one Vite appended; anything to its left could be spoofed by the client). If there is no header, it uses the socket peer.
+- Desktop at `https://localhost:5173` → loopback → allowed. Phone at the LAN IP → `172.20.10.x` → 403.
+- Phone routes (`pair`, `telemetry`, phone side of `signal` and `relay`) are the only ones allowed from the LAN, and they require the pairing token or `phoneSecret`.
+
+Write tests for: loopback allowed, LAN address rejected, a spoofed left-hand `X-Forwarded-For: 127.0.0.1, 172.20.10.3` rejected. Document in the README that this is not real authentication and must be replaced before any deployment.
 
 ## 6.2 Vision endpoint behaviour
 
@@ -334,7 +374,7 @@ All bodies validated with Pydantic (server) and zod (client). Errors: `{ "error"
 
 # 7. Screens and brand
 
-Use the existing tokens and components. App screens follow the brand's **UI cutout pattern**: mist ground, white cards (`Card`), one lime hero card, pill tabs (`PillTabs`), Urbanist interface type. The lime-and-grid poster style (`bg-ground`, `Band`, `Sticker`, Poppins headline) is for the landing page and the pitch moments only.
+Use the existing tokens and components. App screens follow the brand's **UI cutout pattern**: mist ground, white cards (`Card`), one lime hero card, pill tabs (`PillTabs`), Urbanist interface type. The lime-and-grid poster style (`bg-ground`, `Band`, `Sticker`, Poppins headline) is for the landing page and the pitch moments only. Fonts are already self-hosted via `@fontsource`, so they work offline.
 
 State styling without new colours:
 - `LIVE`: navy pill, lime text, small solid dot.
@@ -342,6 +382,7 @@ State styling without new colours:
 - `OFFLINE` / `ERROR`: navy pill with paper text, plus an explicit word (`STREAM OFFLINE`, `AI VISION OFFLINE`, `INFERENCE ERROR`). The word carries the meaning, not a colour.
 - `DEMO / SYNTHETIC`, `DEMO FALLBACK`, `PRERECORDED DEMO CLIP`, `MANUAL LOCATION`: a navy `Sticker`-style tag with crosshatch, always visible on the item.
 - Detection boxes: 3 px lime stroke with a 1 px navy outer stroke (readable on any video), label chip navy with lime text: `pothole · 0.42`.
+- Map: style the basemap in mist/line/slate tones so it sits inside the brand; lime only for observation pins.
 - Icons: 2 px navy line icons only (brand rule). No emoji.
 
 ## 7.1 Routes
@@ -353,7 +394,7 @@ State styling without new colours:
 | `/capture/:token` | Phone capture page (Section 4.2). |
 | `/pair` | Phone: type the 6-digit code. |
 | `/observations/:id` | Observation detail and review. |
-| `/demo` | Health checks, reset button with typed confirmation, link to the prerecorded clip source. |
+| `/demo` | Pre-flight checklist (model ready, cert covers LAN IP, map file present, phone URL), reset button with typed confirmation, prerecorded clip source. |
 
 ## 7.2 Command centre layout (1440 px wide; must also work at 1280 for a projector)
 
@@ -364,12 +405,12 @@ State styling without new colours:
   - **Capture observation** button (lime hero style) enabled when a detection (or the whole frame) is selected.
 - **Right column (about 38%):**
   - Event timeline (newest first, cap 50 rows in memory): label, model score, frame time, location yes/no, model, and a Capture action. Collapse consecutive identical labels into one row with a count, so 1 fps does not flood the list.
-  - Device card: device label, camera state, GPS state, lat/lon, accuracy, last telemetry time, session duration.
+  - Device card: device label, camera state, GPS state, lat/lon, accuracy, last telemetry time, session duration, transport (`Local WebRTC` / `Frame relay` / `Prerecorded`).
   - Ask Mappa card: 5 suggested-question chips plus a text box.
 - **Bottom band (320 px):** MapLibre map: phone position (pulsing navy dot with accuracy circle), saved observations (lime pins; synthetic pins hatched and tagged), and the observation list beside it. Map failure → "Map unavailable" with the list still working.
 - **Observation drawer** (opens after capture or click): evidence frame with box, metadata, review buttons, and the **Domain lens** panel for the selected domain.
 
-The idle state before pairing must look intentional: a large QR card with "Scan with your phone camera" and the 6-digit code, not an empty black box.
+The idle state before pairing must look intentional: a large QR card with "Join the Mappa hotspot, then scan with your phone camera", the 6-digit code and the URL, not an empty black box.
 
 ## 7.3 Observation detail `/observations/:id`
 
@@ -439,34 +480,41 @@ Hours are working hours, not clock hours. Leave 6+ hours for sleep and travel. *
 
 | Block | Hours | Deliverable | Exit check |
 |---|---|---|---|
-| A. Setup + model spike | 0–1.5 | git init; uv project on Python 3.12; download `grounding-dino-tiny`; `scripts/benchmark_model.py` runs 10 images on `mps` and `cpu` and prints median ms. | Median ≤ 2.5 s on mps. If not: try OWL-ViT; if still not, drop the sample rate to every 2–3 s and say so in the UI. Record numbers in `DECISIONS.md`. |
-| B. Backend skeleton | 1.5–3.5 | FastAPI, SQLite schema, seed (5 synthetic records D-001..D-005 from v2 §17 with a clearly synthetic location), health, domain packs, observations list/detail, review, vision endpoint wired to the adapter. pytest for pairing expiry/reuse, review history, domain-view immutability, tunnel guard. | `uv run pytest` green. curl an image to `/api/vision/infer-frame` and get real boxes. |
-| C. Command centre shell | 3.5–5.5 | Router, command layout with brand, map with seeded pins, observation list, drawer, detail page, review buttons, domain tabs + lens panel, Ask Mappa. | Founder can do the whole review/domain/ask part of the demo on seed data. |
-| D. Pairing + phone + LiveKit | 5.5–9 | `scripts/dev.sh` (FastAPI + Vite + cloudflared, parses the `trycloudflare.com` URL, sets `PUBLIC_APP_URL`), QR pairing, capture page, publish, desktop subscribe, telemetry, device card, phone dot on map, stop session. | Real phone video on the laptop through the tunnel URL. **If LiveKit keys are missing at hour 3, switch this block to the WebSocket relay (§4.4).** |
-| E. Live AI loop | 9–11.5 | FrameSampler (1 fps, one in flight, 640 px JPEG), AI view panel with boxes, timeline, status pills, latency display, error/empty/not-configured states. | Pointing the phone at a printed road photo shows real boxes within ~2 s. |
-| F. Capture from live | 11.5–13 | Capture observation from the analysed frame, nearest-GPS matching, manual-location picker on the map, evidence storage, map pin appears. | Captured observation survives a desktop refresh and opens in detail with all provenance. |
-| G. Fallbacks + polish | 13–15 | Prerecorded clip source, demo reset page, idle/empty/error states, 1280 px layout check, README, `.env.example`, `THIRD_PARTY_NOTICES.md`, vitest for bbox scaling and sampler skip logic. | `npm run typecheck && npm run build && npm test && uv run pytest` all green. |
-| H. Rehearsal | 15–16 | Run the full 4-minute script 3 times on the real phone and network (Section 10). | Three clean runs. Fix only what broke. |
+| 0. Downloads | before 0 | Section 0.2 checklist, while online. | All downloads present; offline check passes. If still offline, stop and tell the founder exactly which downloads are missing. |
+| A. Spikes | 0–2 | (1) `scripts/benchmark_model.py`: 10 images on `mps` and `cpu`, prints median ms. (2) **Network spike on the real hotspot:** `make_cert.sh`, a throwaway HTTPS page on `https://<LAN-IP>:5173` that opens the phone camera and sends it over a bare `RTCPeerConnection` to the laptop with copy-paste or tiny-WS signalling. | Model median ≤ 2.5 s on mps (else OWL-ViT; else sample every 2–3 s and say so in the UI). Phone camera opens on the LAN HTTPS page; video arrives on the laptop. Record results, phone model and browser in `DECISIONS.md`. **If WebRTC fails, the frame relay becomes the primary transport for Block D.** |
+| B. Backend skeleton | 2–4 | FastAPI, SQLite schema, seed (5 synthetic records D-001..D-005 from v2 §17 with a clearly synthetic location), health, domain packs, observations list/detail, review, vision endpoint wired to the adapter. pytest for pairing expiry/reuse, review history, domain-view immutability, loopback guard. | `uv run pytest` green. curl an image to `/api/vision/infer-frame` and get real boxes. |
+| C. Command centre shell | 4–6 | Router, command layout with brand, offline map with seeded pins, observation list, drawer, detail page, review buttons, domain tabs + lens panel, Ask Mappa. | Founder can do the whole review/domain/ask part of the demo on seed data, with Wi-Fi off. |
+| D. Pairing + phone + video | 6–9.5 | `scripts/dev.sh` (LAN IP, cert, FastAPI, Vite, prints phone URL), QR pairing, capture page, signalling WS, WebRTC (or relay, per Block A), telemetry, device card, phone dot on map, stop session. | Real phone video on the laptop over the hotspot with internet off. |
+| E. Live AI loop | 9.5–12 | FrameSampler (1 fps, one in flight, 640 px JPEG), AI view panel with boxes, timeline, status pills, latency display, error/empty/not-configured states. | Pointing the phone at a printed road photo shows real boxes within ~2 s. |
+| F. Capture from live | 12–13.5 | Capture observation from the analysed frame, nearest-GPS matching, manual-location picker on the map, evidence storage, map pin appears. | Captured observation survives a desktop refresh and opens in detail with all provenance. |
+| G. Fallbacks + polish | 13.5–15 | Prerecorded clip source, frame relay (if not already built), `/demo` pre-flight checklist and reset, idle/empty/error states, 1280 px layout check, README, `.env.example`, `THIRD_PARTY_NOTICES.md`, vitest for bbox scaling and sampler skip logic. | `npm run typecheck && npm run build && npm test && uv run pytest` all green. |
+| H. Rehearsal | 15–16 | Run the full 4-minute script 3 times on the real phones, hotspot and laptop, with internet off (Section 10). | Three clean runs. Fix only what broke. |
 
-If behind schedule, cut in this order: Ask Mappa free-text box (keep chips) → `/pair` manual code page (keep QR) → WebSocket relay (keep prerecorded clip) → observation detail page (keep the drawer) → domain lens on the detail page (keep it in the drawer). **Never cut:** honest states, synthetic labels, review history, the four domain lenses in the drawer.
+If behind schedule, cut in this order: Ask Mappa free-text box (keep chips) → `/pair` manual code page (keep QR) → frame relay if WebRTC works (keep prerecorded clip) → observation detail page (keep the drawer) → domain lens on the detail page (keep it in the drawer). **Never cut:** honest states, synthetic labels, review history, the four domain lenses in the drawer.
 
 ---
 
 # 10. Demo-day plan
 
-## 10.1 Network
-- Everything depends on internet (LiveKit Cloud, tunnel, tiles). Do not rely on venue Wi-Fi alone. Bring a personal hotspot (a second phone or MiFi) with data. Laptop and capture phone both join it.
-- Start `scripts/dev.sh` at least 10 minutes before presenting. The tunnel URL is new each run, so generate the QR after starting.
-- Pre-download the model weights at home (hundreds of MB). Do not download at the venue.
+## 10.1 Network and devices
+- **Hotspot phone** turns on its hotspot. **Laptop** and **capture phone** join it. Mobile data on the hotspot phone is optional: nothing needs it. Turning data off on the hotspot phone removes a variable.
+- Some hotspots block devices from talking to each other. The `/demo` page shows the phone URL; open it on the capture phone. If it does not load, that hotspot isolates clients: switch hotspot device (an iPhone hotspot and most Android hotspots normally allow it, but test the actual device in Block A).
+- The laptop's LAN IP can change between hotspot sessions. `scripts/dev.sh` detects the current IP (`ipconfig getifaddr en0`), regenerates the cert if the IP is not covered, and prints the URL. Always start it after joining the hotspot.
+- **Trust the laptop certificate once on the capture phone:**
+  - iPhone: AirDrop `$(mkcert -CAROOT)/rootCA.pem` to the phone, install the profile (Settings › Profile Downloaded), then Settings › General › About › Certificate Trust Settings › enable full trust for the mkcert root.
+  - Android: Settings › Security › Encryption & credentials › Install a certificate › CA certificate, choose `rootCA.pem`.
+  - If that is not possible: use the `basic-ssl` fallback and tap through the browser warning once; confirm the camera still opens.
+- Start `scripts/dev.sh` at least 10 minutes before presenting, so the model is loaded and warm (run one inference from `/demo`).
+- Charge everything. The hotspot phone drains fast; keep it on a power bank.
 
 ## 10.2 Indoor scene
 - Before the event, photograph 6–10 real scenes in Ilorin (potholes, drains, poles, streetlights, standing water), safely and while stationary. Print 3–4 at A4/A3. Label each print on the back with where and when it was taken.
 - On stage, point the live phone at a print and say so: "This is a photo I took on <street>; the AI is analysing the live camera feed of it." That is honest live inference.
-- GPS indoors will be poor. Show the accuracy number as is. If needed, use the manual location picker; it is tagged `MANUAL LOCATION`.
+- GPS indoors, with no internet assistance, will be slow or absent. Show the status as is. Use the manual location picker when needed; it is tagged `MANUAL LOCATION`.
 
 ## 10.3 Backups, in order
-1. LiveKit fails → WebSocket relay (if built), labelled.
-2. Phone fails → prerecorded clip as the source, labelled; AI still runs live on it.
+1. WebRTC fails → frame relay, labelled.
+2. Phone or hotspot fails → prerecorded clip as the source, labelled; AI still runs live on it. This needs no network at all.
 3. Model fails → `AI VISION OFFLINE` shown honestly; continue with seeded observations for review + domains + Ask Mappa.
 
 ## 10.4 Script mapping (v2 §2.2)
@@ -480,6 +528,8 @@ If behind schedule, cut in this order: Ask Mappa free-text box (keep chips) → 
 | 2:45 | Switch Gov → Insurance → Telecom → Emergency | Lens panel changes; same observation ID shown; AI view prompt list changes |
 | 3:35 | Ask "Can this camera determine mobile signal quality?" | Grounded "No" with cited IDs |
 
+Pitch line worth using: "Everything you just saw ran on this laptop and a phone hotspot, with no internet." That is true in this build and it matters for field work in places with weak connectivity.
+
 ---
 
 # 11. Environment
@@ -487,13 +537,8 @@ If behind schedule, cut in this order: Ask Mappa free-text box (keep chips) → 
 `.env.example` (placeholders only):
 
 ```env
-# Public URL the phone uses. scripts/dev.sh fills this from the tunnel.
+# Phone URL. scripts/dev.sh sets this from the current LAN IP.
 PUBLIC_APP_URL=
-
-# LiveKit Cloud (founder creates the project; never expose the secret to the browser)
-LIVEKIT_URL=
-LIVEKIT_API_KEY=
-LIVEKIT_API_SECRET=
 
 # Vision
 VISION_PROVIDER=grounding_dino      # grounding_dino | owlvit | none
@@ -501,24 +546,31 @@ VISION_MODEL_ID=IDEA-Research/grounding-dino-tiny
 VISION_DEVICE=mps                   # mps | cpu
 VISION_BOX_THRESHOLD=0.30
 VISION_TEXT_THRESHOLD=0.25
+HF_HUB_OFFLINE=1                    # set after the model is downloaded
 
 # Frontend (Vite exposes only VITE_* to the browser)
 VITE_FRAME_INTERVAL_MS=1000
 VITE_FRAME_MAX_SIDE_PX=640
-VITE_MAP_STYLE_URL=https://tiles.openfreemap.org/styles/liberty
+VITE_MAP_MODE=offline               # offline | online
+VITE_MAP_PMTILES_URL=/maps/ilorin.pmtiles
+VITE_MAP_ONLINE_STYLE_URL=https://tiles.openfreemap.org/styles/liberty
+VITE_STUN_URLS=                     # leave empty on the hotspot LAN
 
-# Storage
+# Storage and pairing
 DATA_DIR=server/data
 PAIRING_TTL_MINUTES=10
+CERT_DIR=certs
 ```
 
-Vite config additions: proxy `/api` (including WebSocket for the relay) to `http://localhost:8000`; `server.allowedHosts: [".trycloudflare.com"]`.
+Vite config additions:
+- `server.host: "0.0.0.0"`, `server.port: 5173`, `server.strictPort: true`.
+- `server.https: { key, cert }` from `CERT_DIR` (fallback: `@vitejs/plugin-basic-ssl` when no cert exists, with a console warning).
+- `server.proxy["/api"] = { target: "http://127.0.0.1:8000", ws: true, xfwd: true }`.
 
 Founder setup the README must spell out (these are steps for the founder, not the agent):
-1. `brew install uv cloudflared`
-2. Create a LiveKit Cloud project, copy URL/key/secret into `.env`.
-3. `npm install`, `cd server && uv sync`, `uv run python scripts/benchmark_model.py`
-4. `./scripts/dev.sh`, open `http://localhost:5173/command`, scan the QR.
+1. While online: the Section 0.2 checklist.
+2. `mkcert -install` on the laptop, then trust the root CA on the capture phone (Section 10.1).
+3. Join the hotspot with laptop and phone, run `./scripts/dev.sh`, open `https://localhost:5173/command`, scan the QR with the phone.
 
 ---
 
@@ -527,7 +579,8 @@ Founder setup the README must spell out (these are steps for the founder, not th
 Automated:
 - Pairing token works once; second use → 410; expired → 410; 6th wrong code → session failed.
 - Telemetry without or with the wrong `X-Phone-Secret` → 403; after session end → 403.
-- Reviewer routes with a `Cf-Connecting-IP` header → 403.
+- Signalling: phone socket without a valid auth message is closed; messages are forwarded only between the two peers of the same session; a viewer socket from a non-loopback address is rejected.
+- Reviewer routes: loopback allowed; LAN address → 403; spoofed left-hand `X-Forwarded-For` → 403.
 - Vision response validates against the schema; all bbox values within 0..1.
 - `not_configured` adapter returns zero detections (no fake boxes).
 - Review `correct` without `newClassKey` → 422; every review appends one history row; `original_class_key` never changes.
@@ -537,21 +590,22 @@ Automated:
 - Demo reset without the confirm phrase → 400; with it, live captures survive unless the second flag is sent.
 - Frontend: bbox → canvas pixel mapping with letterboxing; sampler skips a tick while a request is in flight.
 
-Manual (rehearsal):
-- iPhone Safari and Android Chrome both pair and stream (test whichever phone will be used, at minimum).
-- Camera denied shows instructions; GPS denied still streams.
+Manual (rehearsal, internet off on all devices):
+- The actual capture phone pairs and streams over the actual hotspot.
+- Camera denied shows instructions; GPS denied still streams; an untrusted-cert page shows the "not secure" message rather than a broken camera.
 - Kill the vision model mid-stream → video continues, `AI VISION OFFLINE` shown.
-- Refresh the desktop → saved observations still there.
+- Refresh the desktop → saved observations still there; the phone reconnects (peer-joined → new offer).
 - Lock the phone screen → desktop shows reconnecting / offline, not LIVE.
+- Map renders Ilorin with Wi-Fi off.
 
 ---
 
 # 13. Licences (`THIRD_PARTY_NOTICES.md`)
 
-List each with code licence and, separately, weights/data licence, checked against the actual repo or model card at install time: React, Vite, Tailwind, MapLibre GL JS (BSD-3-Clause), OpenFreeMap + OpenStreetMap data (ODbL, attribution in the map UI), LiveKit client/server SDKs (Apache-2.0) and LiveKit Cloud terms (separate), FastAPI, PyTorch, Hugging Face Transformers, the Grounding DINO / OWL-ViT checkpoints (read their model cards), qrcode.react, zod. Do not use Ultralytics YOLO (AGPL-3.0). Fonts: Poppins and Urbanist (OFL).
+List each with code licence and, separately, weights/data licence, checked against the actual repo or model card at install time: React, Vite, Tailwind, MapLibre GL JS (BSD-3-Clause), `pmtiles` and `@protomaps/basemaps` (check their repos), Protomaps basemap tiles built from OpenStreetMap data (ODbL, "© OpenStreetMap contributors" visible in the map UI), Protomaps fonts/sprites (check basemaps-assets licences), mkcert (development tool, not shipped), FastAPI, PyTorch, Hugging Face Transformers, the Grounding DINO / OWL-ViT checkpoints (read their model cards), qrcode.react, zod. Do not use Ultralytics YOLO (AGPL-3.0). Fonts: Poppins and Urbanist (OFL).
 
 ---
 
 # 14. Explicitly not in this build
 
-Native apps; PostGIS/Supabase; assets/assertions/domain_assessments tables; SAM 2; object tracking; multi-phone sessions; route playback; exports; LLM-powered Ask Mappa; real auth; cloud deployment; continuous recording; any person/face/plate identification; any risk score, RF metric, or incident declaration. These belong in the pitch's roadmap slide, not the build.
+Native apps; LiveKit or any media server; Cloudflare tunnel; PostGIS/Supabase; assets/assertions/domain_assessments tables; SAM 2; object tracking; multi-phone sessions; route playback; exports; LLM-powered Ask Mappa; real auth; cloud deployment; continuous recording; any person/face/plate identification; any risk score, RF metric, or incident declaration. These belong in the pitch's roadmap slide, not the build.
