@@ -16,6 +16,7 @@ The agent updates this file at the end of every block. Keep it short: it is read
 | C Command UI | done with gaps | 2026-12-18 | 163 vitest (28 files incl. `vite.server.test.ts`) / 163 passing; pytest still 189 passing | Typecheck and build pass. Manual checks done in the built-in browser. Gaps: Wi-Fi was not switched off (see Session log); title shortens to "Mappa · I…" at 1280 wide; no founder photos yet. |
 | D Pairing + video | done with gaps | 2026-12-18 | 72 new pytest, 185 new vitest / pytest 285 passing, vitest 348 passing | Manual check done on the ROUTER, not the hotspot. Gaps: see Session log. |
 | E Live AI | done with gaps | 2026-12-18 | 7 new vitest files (about 91 tests) / pytest 290 passing, vitest 457 passing | Code and tests done. Manual checks with the founder on the router are NOT done yet. No `public/demo/photos/`, so thresholds were not re-checked. |
+| E2 Fixes + road users | not started | |  | Added 18 Dec after the Block E manual check. |
 | F Capture | not started | |  | |
 | G Fallbacks + polish | not started | |  | |
 | H Rehearsal + recording | not started | |  | |
@@ -24,9 +25,7 @@ The agent updates this file at the end of every block. Keep it short: it is read
 Statuses: `not started` · `in progress` · `done` · `done with gaps` (list them) · `skipped` (say why).
 
 ## Next
-First the founder's manual checks for Block E (see Founder tasks), then Block F (`docs/build/blocks/F-capture.md`). Blocks A to E are done with gaps (see Status).
-
-Block C files: `src/{App,config}.tsx|ts`, `src/lib/{api,schemas,dataSource,dataSource.api,DataSourceProvider,useAsync}`, `src/pages/{Landing,Command,ObservationDetail,Demo,Design,Placeholder}.tsx`, `src/features/{observations,domains,ask,map}/`, `src/components/ui/{StatusPill,LabelTag}.tsx`, `src/test/{fakeMaplibre,fixtures,render}`, `vite.server.ts` (dev server, HTTPS and proxy options, unit tested), `vite.config.ts`. `/pair` and `/capture/:token` are labelled placeholders for Block D. Running the servers from an agent session needs the sandbox off (ports and the uv cache).
+Block E2 (`docs/build/blocks/E2-fixes-road-users.md`): two reliability fixes found in the Block E manual check, plus people and vehicle detection. Then Block F.
 
 ## Key decisions (one line each; details in DECISIONS.md)
 - Model: **`IDEA-Research/grounding-dino-tiny` on mps** (OWL-ViT not needed)
