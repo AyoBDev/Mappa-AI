@@ -25,7 +25,7 @@ The agent updates this file at the end of every block. Keep it short: it is read
 Statuses: `not started` · `in progress` · `done` · `done with gaps` (list them) · `skipped` (say why).
 
 ## Next
-Finish Block F's manual check (router, Samsung phone), then Block G (`docs/build/blocks/G-fallbacks-polish.md`). Block G also does the viewer layout redo.
+Block G (`docs/build/blocks/G-fallbacks-polish.md`). Block G also does the viewer layout redo.
 
 ## Key decisions (one line each; details in DECISIONS.md)
 - Model: **`IDEA-Research/grounding-dino-tiny` on mps** (OWL-ViT not needed)
@@ -42,6 +42,7 @@ Finish Block F's manual check (router, Samsung phone), then Block G (`docs/build
 - `create_app(settings, clock=None, vision_adapter=None)`; `Settings.seed_on_startup` (default True) is False in tests. Uvicorn entry is `app.main:app` (built lazily via module `__getattr__`).
 
 ## Founder tasks outstanding
+- [ ] Manual checks are deferred by the founder (18 Dec): see `docs/build/MANUAL-CHECKS.md`.
 - [x] Block E manual checks on the router (done in E2, 18 Dec): lock/unlock resumes to LIVE; API kill keeps LIVE and AI recovers; boxes appear (person 0.78, vehicles). Not seen: the AI VISION OFFLINE wording itself during the kill (the AI view recovered before it was noticed). Repeat on the hotspot in Block H.
 - [x] Get the laptop online and run Block 0 (done 18 Dec; the connection is slow, about 1 MB/s).
 - [ ] Photograph 6–10 real Ilorin scenes safely; print 3–4. Record one short real clip. Put the photos in `public/demo/photos/` and the clip at `public/demo/clip.mp4`. Neither exists yet, and `public/demo/` is missing.
