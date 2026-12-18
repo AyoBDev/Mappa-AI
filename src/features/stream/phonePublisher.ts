@@ -53,6 +53,8 @@ export function createPhonePublisher(options: PhonePublisherOptions): PhonePubli
   let failureMessage: string | null = null;
   let iceRestarts = 0;
   let stopped = false;
+  /** The viewer left since the last offer, so the current connection (even if it reads connected) is stale. */
+  let viewerLeft = false;
   let retryTimer: ReturnType<typeof setTimeout> | undefined;
 
   function setStatus(next: PublisherStatus) {
@@ -117,12 +119,13 @@ export function createPhonePublisher(options: PhonePublisherOptions): PhonePubli
   }
 
   function hasLiveConnection(): boolean {
-    return peer?.connectionState === "connected";
+    return peer?.connectionState === "connected" && !viewerLeft;
   }
 
   /** Replace the peer connection (same camera track) and offer on it. Never stops the camera. */
   async function startFreshOffer() {
     iceRestarts = 0;
+    viewerLeft = false;
     newPeerConnection();
     await offer(false);
   }
@@ -141,6 +144,7 @@ export function createPhonePublisher(options: PhonePublisherOptions): PhonePubli
         if (message.candidate) await peer?.addIceCandidate(message.candidate);
         break;
       case "peer-left":
+        viewerLeft = true;
         setStatus("reconnecting");
         break;
       case "bye":

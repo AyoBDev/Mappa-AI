@@ -7,12 +7,21 @@ import type { StreamStatus, VideoSource } from "@/features/stream/videoSource";
 import { ApiError } from "@/lib/api";
 import type { CaptureSessionCreated, CaptureSessionStatus } from "@/lib/schemas";
 
+/** Remembers the paired session id for the life of the browser tab, so a page reload can rejoin it. */
+export interface SessionMemory {
+  load(): string | null;
+  save(sessionId: string): void;
+  clear(): void;
+}
+
 export interface PhoneConnectionDeps {
   createSession(): Promise<CaptureSessionCreated>;
   getSession(sessionId: string): Promise<CaptureSessionStatus>;
   endSession(sessionId: string): Promise<CaptureSessionStatus>;
   createViewerSource(sessionId: string): VideoSource;
   nowMs(): number;
+  /** Optional: without it a reload loses the session and the operator scans again. */
+  sessionMemory?: SessionMemory;
 }
 
 export type ConnectionPhase = "idle" | "creating" | "waiting" | "connected" | "expired" | "ended" | "locked" | "error";
@@ -34,6 +43,12 @@ export interface PhoneConnection {
 
 const CLOCK_TICK_MS = 1_000;
 const CREATE_FAILED_MESSAGE = "Could not start a session.";
+const NOT_FOUND_HTTP_STATUS = 404;
+
+/** The server answered and does not know this session (as opposed to not answering at all). */
+function isUnknownSession(failure: unknown): boolean {
+  return failure instanceof ApiError && failure.status === NOT_FOUND_HTTP_STATUS;
+}
 
 /** The laptop's side of connecting a phone: create a session, wait for pairing, then run the viewer. */
 export function usePhoneConnection(deps: PhoneConnectionDeps): PhoneConnection {
@@ -45,6 +60,8 @@ export function usePhoneConnection(deps: PhoneConnectionDeps): PhoneConnection {
   const [nowMs, setNowMs] = useState(() => deps.nowMs());
   const [error, setError] = useState<string | null>(null);
   const [hasBeenLive, setHasBeenLive] = useState(false);
+  /** The session being watched: a new one from `connect`, or one rejoined after a reload. */
+  const [sessionId, setSessionId] = useState<string | null>(null);
 
   const sourceRef = useRef<VideoSource | null>(null);
   const unsubscribeRef = useRef<(() => void) | null>(null);
@@ -76,15 +93,18 @@ export function usePhoneConnection(deps: PhoneConnectionDeps): PhoneConnection {
       setStatus(next);
       if (next.status === "paired" && sourceRef.current === null) {
         startViewer(next.sessionId);
+        setSessionId(next.sessionId);
         setPhase("connected");
+        deps.sessionMemory?.save(next.sessionId);
       } else if (next.status === "ended") {
         releaseSource();
+        deps.sessionMemory?.clear();
         setPhase("ended");
       } else if (next.status === "failed") {
         setPhase("locked");
       }
     },
-    [releaseSource, startViewer],
+    [deps, releaseSource, startViewer],
   );
 
   const connect = useCallback(async () => {
@@ -95,6 +115,7 @@ export function usePhoneConnection(deps: PhoneConnectionDeps): PhoneConnection {
     try {
       const next = await deps.createSession();
       setCreated(next);
+      setSessionId(next.sessionId);
       setNowMs(deps.nowMs());
       setPhase("waiting");
     } catch (failure) {
@@ -104,14 +125,15 @@ export function usePhoneConnection(deps: PhoneConnectionDeps): PhoneConnection {
   }, [deps, releaseSource]);
 
   const stop = useCallback(async () => {
-    const sessionId = created?.sessionId;
     const ending = sessionId ? deps.endSession(sessionId).catch(() => undefined) : Promise.resolve();
     releaseSource();
+    deps.sessionMemory?.clear();
     setCreated(null);
+    setSessionId(null);
     setStatus(null);
     setPhase("idle");
     await ending;
-  }, [created, deps, releaseSource]);
+  }, [sessionId, deps, releaseSource]);
 
   const isWatching = phase === "waiting" || phase === "connected";
 
@@ -126,11 +148,11 @@ export function usePhoneConnection(deps: PhoneConnectionDeps): PhoneConnection {
   }, [phase, created, nowMs]);
 
   useEffect(() => {
-    if (!isWatching || !created) return;
+    if (!isWatching || !sessionId) return;
     let cancelled = false;
     const poll = setInterval(() => {
       deps
-        .getSession(created.sessionId)
+        .getSession(sessionId)
         .then((next) => {
           if (!cancelled) applyServerStatus(next);
         })
@@ -142,9 +164,38 @@ export function usePhoneConnection(deps: PhoneConnectionDeps): PhoneConnection {
       cancelled = true;
       clearInterval(poll);
     };
-  }, [isWatching, created, deps, applyServerStatus]);
+  }, [isWatching, sessionId, deps, applyServerStatus]);
 
   useEffect(() => releaseSource, [releaseSource]);
+
+  // After a page reload, rejoin the session this tab was last connected to.
+  useEffect(() => {
+    const remembered = deps.sessionMemory?.load();
+    if (!remembered) return;
+    let cancelled = false;
+    let retry: ReturnType<typeof setTimeout> | undefined;
+    const tryToRejoin = () => {
+      deps
+        .getSession(remembered)
+        .then((next) => {
+          if (cancelled) return;
+          if (next.status === "paired") applyServerStatus(next);
+          else deps.sessionMemory?.clear();
+        })
+        .catch((failure) => {
+          if (cancelled) return;
+          if (isUnknownSession(failure)) deps.sessionMemory?.clear();
+          else retry = setTimeout(tryToRejoin, SESSION_POLL_INTERVAL_MS); // the server may be restarting
+        });
+    };
+    tryToRejoin();
+    return () => {
+      cancelled = true;
+      clearTimeout(retry);
+    };
+    // Only on mount: later changes are driven by connect, stop and the poll.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const frameElement = source?.getFrameElement();
   const framesAreFresh = useFrameFreshness(frameElement instanceof HTMLVideoElement ? frameElement : null);

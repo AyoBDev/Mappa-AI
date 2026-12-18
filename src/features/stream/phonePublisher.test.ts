@@ -291,6 +291,20 @@ describe("recovering after the signalling socket reconnects", () => {
     expect(statuses).not.toContain("reconnecting");
   });
 
+  it("offers again to a viewer that returns after leaving, even if the old connection still reads connected", async () => {
+    const { socket } = setup();
+    const peer = await phoneJoinedByViewer(socket);
+    peer.setState("connected");
+
+    socket.receive({ type: "peer-left" }); // the laptop page reloaded
+    socket.receive({ type: "peer-joined" }); // and came back before the old connection timed out
+    await settle();
+
+    expect(FakePeerConnection.instances).toHaveLength(2);
+    expect(peer.closed).toBe(true);
+    expect(socket.sentOfType("offer")).toHaveLength(2);
+  });
+
   it("does not offer on the first connection, before any viewer has joined", async () => {
     const { socket } = setup();
 
