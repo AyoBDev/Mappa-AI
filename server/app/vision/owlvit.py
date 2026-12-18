@@ -17,15 +17,19 @@ from app.vision.loading import TransformersAdapter, normalise_box
 class OwlVitAdapter(TransformersAdapter):
     provider = "owlvit"
 
-    def load(self) -> None:
+    def resolve_model_classes(self) -> None:
         import torch
         from transformers import OwlViTForObjectDetection, OwlViTProcessor
 
-        model_id = self.settings.vision_model_id
-        self.processor = OwlViTProcessor.from_pretrained(model_id)
-        self.model = OwlViTForObjectDetection.from_pretrained(model_id).to(self.compute_device)
-        self.model.eval()
         self._torch = torch
+        self._processor_class = OwlViTProcessor
+        self._model_class = OwlViTForObjectDetection
+
+    def load(self) -> None:
+        model_id = self.settings.vision_model_id
+        self.processor = self._processor_class.from_pretrained(model_id)
+        self.model = self._model_class.from_pretrained(model_id).to(self.compute_device)
+        self.model.eval()
 
     def detect(self, image: Image.Image, prompts: list[PromptSpec]) -> list[RawDetection]:
         torch = self._torch

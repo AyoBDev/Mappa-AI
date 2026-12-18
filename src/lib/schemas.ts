@@ -129,6 +129,7 @@ export const visionHealthSchema = z.object({
   status: z.enum(["loading", "ready", "error", "not_configured"]),
   model: z.string(),
   device: z.string(),
+  reason: z.string().optional(),
 });
 
 export const healthSchema = z.object({

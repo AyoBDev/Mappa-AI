@@ -25,15 +25,19 @@ def build_text_prompt(prompts: list[PromptSpec]) -> str:
 class GroundingDinoAdapter(TransformersAdapter):
     provider = "grounding_dino"
 
-    def load(self) -> None:
+    def resolve_model_classes(self) -> None:
         import torch
         from transformers import AutoModelForZeroShotObjectDetection, AutoProcessor
 
-        model_id = self.settings.vision_model_id
-        self.processor = AutoProcessor.from_pretrained(model_id)
-        self.model = AutoModelForZeroShotObjectDetection.from_pretrained(model_id).to(self.compute_device)
-        self.model.eval()
         self._torch = torch
+        self._processor_class = AutoProcessor
+        self._model_class = AutoModelForZeroShotObjectDetection
+
+    def load(self) -> None:
+        model_id = self.settings.vision_model_id
+        self.processor = self._processor_class.from_pretrained(model_id)
+        self.model = self._model_class.from_pretrained(model_id).to(self.compute_device)
+        self.model.eval()
 
     def detect(self, image: Image.Image, prompts: list[PromptSpec]) -> list[RawDetection]:
         torch = self._torch

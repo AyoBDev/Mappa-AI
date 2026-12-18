@@ -38,6 +38,7 @@ def get_health(
             status=adapter.status,
             model=adapter.model_info().name,
             device=adapter.compute_device,
+            reason=getattr(adapter, "load_error", None),
         ),
         public_app_url=settings.public_app_url,
         lan_ip=lan_ip,

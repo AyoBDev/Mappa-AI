@@ -74,3 +74,10 @@ One entry per decision: date, block, what, why.
 8. **No change to `vite.server.ts`.** Its existing options (all interfaces, fixed port, `/api` proxy with `ws: true` and `xfwd: true`, mkcert files) already carry the signalling socket and the client address, so there was nothing to extend.
 9. **Frame relay (D5-alt) not built.** It is built only if WebRTC fails the manual check; `VideoSource` already allows a relay source.
 10. **Pause is `track.enabled`**, and the page says "Camera is paused" while it is off. The unused `Placeholder` page was deleted now that `/pair` and `/capture/:token` are real.
+
+## 2026-12-18, Model-load race fix (between Blocks D and E)
+
+**Build or adopt.** Nothing to adopt; this is a defect fix in our own adapter code.
+
+1. **Resolve classes on the main thread.** `TransformersAdapter.start()` now calls `resolve_model_classes()` (imports torch and the transformers classes) on the calling thread, then starts the loader thread, which only runs the slow `from_pretrained()`. transformers resolves attributes lazily, and doing that in the background thread while the app started once raised `ImportError: cannot import name 'AutoModelForZeroShotObjectDetection'`.
+2. **Honest failure.** If resolving or loading fails, status is `error` and `/api/health` returns `vision.reason` (for example `OSError: ...`). `reason` is omitted when there is no failure. The UI maps `error` to AI VISION OFFLINE, never `ready`.

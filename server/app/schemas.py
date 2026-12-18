@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_serializer, model_validator
 from pydantic.alias_generators import to_camel
 
 ReviewState = Literal["needs_review", "confirmed", "corrected", "dismissed", "more_info_requested"]
@@ -177,6 +177,14 @@ class VisionHealth(CamelModel):
     status: VisionStatus
     model: str
     device: str
+    reason: str | None = None  # why loading failed, when status is "error"
+
+    @model_serializer(mode="wrap")
+    def omit_reason_when_absent(self, serialise):
+        data = serialise(self)
+        if data.get("reason") is None:
+            data.pop("reason", None)
+        return data
 
 
 class HealthResponse(CamelModel):

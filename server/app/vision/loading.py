@@ -61,8 +61,20 @@ class TransformersAdapter:
     def start(self) -> None:
         if self._thread is not None:
             return
+        # transformers resolves its classes lazily; doing that in the background thread while the
+        # app starts raced and once raised ImportError. Resolve here, on the calling thread.
+        try:
+            self.resolve_model_classes()
+        except Exception as error:
+            self._record_load_failure(error)
+            return
         self._thread = threading.Thread(target=self._load, name="vision-model-load", daemon=True)
         self._thread.start()
+
+    def wait_for_load(self, timeout: float | None = None) -> None:
+        """Block until the loader thread finishes (used by tests and health checks)."""
+        if self._thread is not None:
+            self._thread.join(timeout)
 
     def _load(self) -> None:
         try:
@@ -70,9 +82,16 @@ class TransformersAdapter:
             self.load()
             self.status = "ready"
         except Exception as error:  # report through /api/health instead of crashing the server
-            logger.exception("Vision model failed to load")
-            self.load_error = f"{type(error).__name__}: {error}"
-            self.status = "error"
+            self._record_load_failure(error)
+
+    def _record_load_failure(self, error: Exception) -> None:
+        logger.exception("Vision model failed to load", exc_info=error)
+        self.load_error = f"{type(error).__name__}: {error}"
+        self.status = "error"
+
+    def resolve_model_classes(self) -> None:
+        """Import torch and the transformers classes this adapter needs. Runs on the main thread."""
+        raise NotImplementedError
 
     def load(self) -> None:
         raise NotImplementedError
