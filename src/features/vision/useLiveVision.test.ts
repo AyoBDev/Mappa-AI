@@ -65,6 +65,16 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+describe("useLiveVision events and capture", () => {
+  it("keeps the analysed frame itself on each event, so an old event can still be captured", async () => {
+    const { result } = setup();
+
+    await tick();
+
+    expect(result.current.events[0].frameBlob).toBe(result.current.frame?.blob);
+  });
+});
+
 describe("useLiveVision status", () => {
   it("is ready once the server says the model is ready", async () => {
     const { result } = setup({}, { enabled: false });

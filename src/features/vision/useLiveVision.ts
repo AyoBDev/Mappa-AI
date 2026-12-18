@@ -28,6 +28,8 @@ export interface TimelineEvent {
   frameTimestamp: string;
   hasLocation: boolean;
   modelName: string;
+  /** The exact frame this detection came from, kept so the event can still be captured later. */
+  frameBlob: Blob;
 }
 
 export interface LiveVisionDeps {
@@ -168,6 +170,7 @@ export function useLiveVision(options: LiveVisionOptions): LiveVision {
         frameTimestamp: result.frameTimestamp,
         hasLocation: latest.current.hasLocation,
         modelName: result.model.name,
+        frameBlob: sampled.blob,
       }));
       if (newEvents.length) setEvents((current) => [...newEvents.reverse(), ...current].slice(0, MAX_TIMELINE_EVENTS));
     },

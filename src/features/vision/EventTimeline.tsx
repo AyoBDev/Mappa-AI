@@ -3,7 +3,6 @@ import type { TimelineEvent } from "./useLiveVision";
 
 export const MAX_TIMELINE_ROWS = 50;
 const SCORE_DECIMALS = 2;
-const NOT_YET_AVAILABLE_HINT = "Available once capture is built";
 
 interface TimelineRow {
   event: TimelineEvent;
@@ -26,7 +25,7 @@ function formatTime(isoTimestamp: string): string {
   return new Date(isoTimestamp).toLocaleTimeString([], { hour12: false });
 }
 
-function Row({ row }: { row: TimelineRow }) {
+function Row({ row, onCapture }: { row: TimelineRow; onCapture?: (event: TimelineEvent) => void }) {
   const { event, count } = row;
   return (
     <li className="flex items-center justify-between gap-3 border-t border-line py-2 first:border-t-0">
@@ -40,7 +39,7 @@ function Row({ row }: { row: TimelineRow }) {
           Location {event.hasLocation ? "yes" : "no"} · {event.modelName}
         </Caption>
       </div>
-      <Button size="sm" disabled title={NOT_YET_AVAILABLE_HINT}>
+      <Button size="sm" disabled={!onCapture} onClick={() => onCapture?.(event)}>
         Capture
       </Button>
     </li>
@@ -48,7 +47,7 @@ function Row({ row }: { row: TimelineRow }) {
 }
 
 /** What the model found, newest first. Only things the model returned appear here. */
-export function EventTimeline({ events }: { events: TimelineEvent[] }) {
+export function EventTimeline({ events, onCapture }: { events: TimelineEvent[]; onCapture?: (event: TimelineEvent) => void }) {
   const rows = collapseConsecutiveLabels(events).slice(0, MAX_TIMELINE_ROWS);
   return (
     <Card>
@@ -58,7 +57,7 @@ export function EventTimeline({ events }: { events: TimelineEvent[] }) {
       ) : (
         <ul className="mt-2 flex max-h-72 flex-col overflow-y-auto">
           {rows.map((row) => (
-            <Row key={row.event.id} row={row} />
+            <Row key={row.event.id} row={row} onCapture={onCapture} />
           ))}
         </ul>
       )}

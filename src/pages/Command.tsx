@@ -10,6 +10,8 @@ import { DeviceCard } from "@/features/pairing/DeviceCard";
 import { gpsPillState } from "@/features/pairing/deviceState";
 import { PhoneConnectionPanel } from "@/features/pairing/PhoneConnectionPanel";
 import { usePhoneConnection, type PhoneConnection, type PhoneConnectionDeps } from "@/features/pairing/usePhoneConnection";
+import { CaptureDialog } from "@/features/observations/CaptureDialog";
+import { useCaptureDialog, type CaptureDeps } from "@/features/observations/useCaptureDialog";
 import { ObservationDrawer } from "@/features/observations/ObservationDrawer";
 import { ObservationList } from "@/features/observations/ObservationList";
 import { useObservations } from "@/features/observations/useObservations";
@@ -17,7 +19,8 @@ import { AIViewPanel } from "@/features/vision/AIViewPanel";
 import { PILL_FOR_STATUS } from "@/features/vision/AIStatusPill";
 import { EventTimeline } from "@/features/vision/EventTimeline";
 import { ROAD_USER_PHRASES } from "@/features/vision/roadUsers";
-import { useLiveVision, type LiveVision, type LiveVisionDeps } from "@/features/vision/useLiveVision";
+import { useLiveVision, type LiveVision, type LiveVisionDeps, type TimelineEvent } from "@/features/vision/useLiveVision";
+import { GPS_MATCH_WINDOW_MS } from "@/config";
 import { useDataSource } from "@/lib/DataSourceProvider";
 import { useAsync } from "@/lib/useAsync";
 
@@ -56,8 +59,14 @@ function Header({ domain, onDomainChange, showDemoMode, phone, vision }: {
 }
 
 /** Left column: the phone connection (QR, then live video) and what the model found in it. */
-function VideoColumn({ phone, vision, promptPhrases }: { phone: PhoneConnection; vision: LiveVision; promptPhrases: string[] }) {
-  const [selectedDetectionId, setSelectedDetectionId] = useState<string | null>(null);
+function VideoColumn({ phone, vision, promptPhrases, selectedDetectionId, onSelectDetection, onCapture }: {
+  phone: PhoneConnection;
+  vision: LiveVision;
+  promptPhrases: string[];
+  selectedDetectionId: string | null;
+  onSelectDetection: (id: string) => void;
+  onCapture?: () => void;
+}) {
   return (
     <div className="flex min-w-0 flex-col gap-4">
       <PhoneConnectionPanel phone={phone} />
@@ -69,7 +78,8 @@ function VideoColumn({ phone, vision, promptPhrases }: { phone: PhoneConnection;
         roadUserPhrases={ROAD_USER_PHRASES}
         nowMs={phone.nowMs}
         selectedId={selectedDetectionId}
-        onSelect={setSelectedDetectionId}
+        onSelect={onSelectDetection}
+        onCapture={onCapture}
         onRetry={vision.retry}
       />
     </div>
@@ -77,16 +87,17 @@ function VideoColumn({ phone, vision, promptPhrases }: { phone: PhoneConnection;
 }
 
 /** Right column: the event timeline, the device card and the working Ask card. */
-function SideColumn({ domain, selectedId, onOpenObservation, phone, vision }: {
+function SideColumn({ domain, selectedId, onOpenObservation, phone, vision, onCaptureEvent }: {
   domain: ReturnType<typeof useActiveDomain>[0];
   selectedId: string | null;
   onOpenObservation: (id: string) => void;
   phone: PhoneConnection;
   vision: LiveVision;
+  onCaptureEvent?: (event: TimelineEvent) => void;
 }) {
   return (
     <div className="flex min-w-0 flex-col gap-4">
-      <EventTimeline events={vision.events} />
+      <EventTimeline events={vision.events} onCapture={onCaptureEvent} />
       <DeviceCard status={phone.status} streamPill={phone.pill} nowMs={phone.nowMs} />
       <Link to="/demo" className="type-caption inline-block font-bold underline">
         Demo checklist and reset
@@ -100,9 +111,10 @@ interface CommandProps {
   /** Tests pass fakes; the app uses the real API and browser. */
   phoneDeps?: PhoneConnectionDeps;
   visionDeps?: Partial<LiveVisionDeps>;
+  captureDeps?: CaptureDeps;
 }
 
-export default function Command({ phoneDeps, visionDeps }: CommandProps) {
+export default function Command({ phoneDeps, visionDeps, captureDeps }: CommandProps) {
   const deps = useMemo(() => phoneDeps ?? createBrowserPhoneDeps(), [phoneDeps]);
   const phone = usePhoneConnection(deps);
   const [domain, setDomain] = useActiveDomain();
@@ -121,17 +133,38 @@ export default function Command({ phoneDeps, visionDeps }: CommandProps) {
     hasLocation: lastPoint !== null && lastPoint !== undefined,
     deps: visionDeps,
   });
+  const [selectedDetectionId, setSelectedDetectionId] = useState<string | null>(null);
+  const sessionId = phone.created?.sessionId ?? null;
+  const hasRecentGps = lastPoint !== null && lastPoint !== undefined && phone.nowMs - Date.parse(lastPoint.receivedAt) <= GPS_MATCH_WINDOW_MS;
+  const captureDialog = useCaptureDialog({
+    captureSessionId: sessionId,
+    hasRecentGps,
+    deps: captureDeps,
+    // Only now, after the server confirmed the save, does the list refresh and the drawer open on the new observation.
+    onSaved: (observationId) => {
+      refresh();
+      setSelectedId(observationId);
+    },
+  });
+  const canCapture = sessionId !== null;
   const devicePosition = lastPoint ? { latitude: lastPoint.latitude, longitude: lastPoint.longitude, accuracyM: lastPoint.accuracyM } : null;
 
   return (
     <div className="flex h-dvh flex-col bg-mist">
       <Header domain={domain} onDomainChange={setDomain} showDemoMode={hasSynthetic} phone={phone} vision={vision} />
       <main className="grid min-h-0 flex-1 grid-cols-[62fr_38fr] gap-4 overflow-y-auto p-edge">
-        <VideoColumn phone={phone} vision={vision} promptPhrases={promptPhrases} />
-        <SideColumn domain={domain} selectedId={selectedId} onOpenObservation={setSelectedId} phone={phone} vision={vision} />
+        <VideoColumn
+          phone={phone}
+          vision={vision}
+          promptPhrases={promptPhrases}
+          selectedDetectionId={selectedDetectionId}
+          onSelectDetection={setSelectedDetectionId}
+          onCapture={canCapture && vision.frame && selectedDetectionId ? () => captureDialog.openForSelection(vision.frame!, selectedDetectionId) : undefined}
+        />
+        <SideColumn domain={domain} selectedId={selectedId} onOpenObservation={setSelectedId} phone={phone} vision={vision} onCaptureEvent={canCapture ? captureDialog.openForEvent : undefined} />
       </main>
       <section aria-label="Map and observations" className={`grid ${BOTTOM_BAND_HEIGHT_CLASS} shrink-0 grid-cols-[62fr_38fr] gap-4 px-edge pb-edge`}>
-        <MappaMap observations={observations} selectedId={selectedId} onPinClick={setSelectedId} devicePosition={devicePosition} className="h-full" />
+        <MappaMap observations={observations} selectedId={selectedId} onPinClick={setSelectedId} devicePosition={devicePosition} onMapClick={captureDialog.pickingPlace ? captureDialog.placePicked : undefined} pickingPlace={captureDialog.pickingPlace} className="h-full" />
         <div className="flex min-h-0 flex-col gap-2">
           {error ? (
             <p role="alert" className="type-body rounded-sm bg-navy p-3 font-bold text-paper">
@@ -142,6 +175,23 @@ export default function Command({ phoneDeps, visionDeps }: CommandProps) {
           )}
         </div>
       </section>
+      {captureDialog.target && !captureDialog.pickingPlace && (
+        <CaptureDialog
+          targetLabel={captureDialog.target.label}
+          hasRecentGps={hasRecentGps}
+          manualLocation={captureDialog.manualLocation}
+          saving={captureDialog.capture.saving}
+          error={captureDialog.capture.error}
+          onPickOnMap={captureDialog.startPickingPlace}
+          onSave={captureDialog.save}
+          onCancel={captureDialog.cancel}
+        />
+      )}
+      {captureDialog.capture.notice && (
+        <p role="status" className="type-body fixed right-edge bottom-edge z-40 rounded-sm bg-navy px-4 py-2 font-bold text-lime">
+          {captureDialog.capture.notice}
+        </p>
+      )}
       {selectedId && (
         <ObservationDrawer observationId={selectedId} domain={domain} onClose={() => setSelectedId(null)} onChanged={refresh} />
       )}

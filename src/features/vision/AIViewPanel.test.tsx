@@ -162,6 +162,34 @@ describe("AIViewPanel with an analysed frame", () => {
     expect(onSelect).toHaveBeenCalledWith(WHOLE_FRAME);
   });
 
+  it("keeps Capture off until a detection or the whole frame is selected", () => {
+    renderPanel({ onCapture: vi.fn(), selectedId: null });
+
+    expect(screen.getByRole("button", { name: "Capture" })).toBeDisabled();
+  });
+
+  it("captures the selected detection", () => {
+    const onCapture = vi.fn();
+    renderPanel({ onCapture, selectedId: "det-1" });
+
+    fireEvent.click(screen.getByRole("button", { name: "Capture" }));
+
+    expect(onCapture).toHaveBeenCalledTimes(1);
+  });
+
+  it("captures the whole frame when that is selected", () => {
+    const onCapture = vi.fn();
+    renderPanel({ onCapture, selectedId: WHOLE_FRAME });
+
+    expect(screen.getByRole("button", { name: "Capture" })).toBeEnabled();
+  });
+
+  it("keeps Capture off when there is no analysed frame", () => {
+    renderPanel({ onCapture: vi.fn(), frame: null, selectedId: WHOLE_FRAME });
+
+    expect(screen.getByRole("button", { name: "Capture" })).toBeDisabled();
+  });
+
   it("shows an unclassified label as the server gave it, never upgraded", () => {
     const detection = makeDetection({ label: "road (unclassified)", classKey: "unmapped" });
     renderPanel({

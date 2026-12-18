@@ -68,3 +68,9 @@ export function readConfig(env: RawEnv): AppConfig {
 }
 
 export const config: AppConfig = readConfig(import.meta.env);
+
+/**
+ * The server uses a phone GPS point for a saved observation only if it arrived within this many
+ * milliseconds of saving (server/app/config.py GPS_MATCH_WINDOW_SECONDS). Keep the two in step.
+ */
+export const GPS_MATCH_WINDOW_MS = 30_000;

@@ -120,3 +120,11 @@ One entry per decision: date, block, what, why.
 - **Sampler catch-up:** next frame as soon as the previous result returns, minimum 1000 ms between sends, one in flight. Reason: the AI view lagged 1.3 to 3 s with the fixed tick.
 - **Viewer layout:** stays for Block G.
 - **Drawer test flake:** the full vitest suite was run 3 times, 491 passing each time, so no change was needed.
+
+## 2026-12-18 Block F: capture
+- **Build vs adopt:** no search was run (no existing open-source tool does "save an analysed frame as evidence with blur, hash and GPS match" for this schema). Built with Pillow (already a dependency) and the existing `privacy.blur_regions`.
+- **Blur scope:** all `person_present` boxes of the inference are blurred, whichever detection is saved. A frame without a person is stored exactly as sent; a frame with one is re-encoded (JPEG 92) after blurring and the stored hash is of that file.
+- **Same image twice:** one file and one `evidence_assets` row, two observations.
+- **GPS match:** nearest `received_at` to the server clock within 30 s (either side); else both manual coordinates; else none. The 30 s lives in `server/app/config.py` and `src/config.ts` (`GPS_MATCH_WINDOW_MS`) for the dialog's wording.
+- **Session must exist and own the inference** (400 otherwise, nothing written).
+- **Timeline capture:** each timeline event keeps its own analysed frame (at most 50 small JPEGs in memory), so an older row captures the frame it came from.

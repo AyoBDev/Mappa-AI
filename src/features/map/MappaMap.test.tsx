@@ -142,3 +142,27 @@ describe("MappaMap: setup", () => {
     expect(screen.getByLabelText("Capture device position")).toBeInTheDocument();
   });
 });
+
+describe("MappaMap: picking a place", () => {
+  it("reports the clicked place as latitude and longitude when asked to", () => {
+    const onMapClick = vi.fn();
+    render(<MappaMap observations={[]} onPinClick={() => {}} onMapClick={onMapClick} />);
+
+    fire("click", { lngLat: { lng: 4.55, lat: 8.5 } });
+
+    expect(onMapClick).toHaveBeenCalledWith({ latitude: 8.5, longitude: 4.55 });
+  });
+
+  it("ignores map clicks when no one is picking a place", () => {
+    render(<MappaMap observations={[]} onPinClick={() => {}} />);
+
+    expect(() => fire("click", { lngLat: { lng: 4.55, lat: 8.5 } })).not.toThrow();
+  });
+
+  it("marks the map as being picked on while a place is wanted", () => {
+    const { container } = render(<MappaMap observations={[]} onPinClick={() => {}} onMapClick={() => {}} pickingPlace />);
+
+    expect(container.firstElementChild).toHaveAttribute("data-picking-place", "true");
+    expect(screen.getByText("Click the map to choose where this was seen")).toBeInTheDocument();
+  });
+});

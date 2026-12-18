@@ -13,7 +13,6 @@ const NOTHING_ANALYSED_MESSAGE = "Nothing is analysed until a video stream is ru
 const SCORE_DECIMALS = 2;
 const MS_PER_SECOND = 1000;
 const AGE_DECIMALS = 1;
-const CAPTURE_HINT = "Available once capture is built";
 
 function scoreText(detection: Detection): string {
   return detection.score.toFixed(SCORE_DECIMALS);
@@ -73,11 +72,13 @@ interface AIViewPanelProps {
   /** A detection id, WHOLE_FRAME, or null. */
   selectedId: string | null;
   onSelect: (id: string) => void;
+  /** Saves the selected detection (or the whole frame) as an observation. */
+  onCapture?: () => void;
   onRetry: () => void;
 }
 
 /** The frame the model analysed, with the boxes it returned. Never boxes over the live video. */
-export function AIViewPanel({ frame, status, reason, promptPhrases, roadUserPhrases = [], nowMs, selectedId, onSelect, onRetry }: AIViewPanelProps) {
+export function AIViewPanel({ frame, status, reason, promptPhrases, roadUserPhrases = [], nowMs, selectedId, onSelect, onCapture, onRetry }: AIViewPanelProps) {
   const [stageRef, { width, height }] = useElementSize();
   const showFrame = frame !== null && status !== "not_configured";
   const detections = showFrame ? frame.result.detections : [];
@@ -116,7 +117,7 @@ export function AIViewPanel({ frame, status, reason, promptPhrases, roadUserPhra
         <Button variant="secondary" size="sm" disabled={!showFrame} onClick={() => onSelect(WHOLE_FRAME)}>
           Select whole frame
         </Button>
-        <Button size="sm" disabled title={CAPTURE_HINT}>
+        <Button size="sm" variant="accent" disabled={!showFrame || selectedId === null || !onCapture} onClick={onCapture}>
           Capture
         </Button>
       </div>
