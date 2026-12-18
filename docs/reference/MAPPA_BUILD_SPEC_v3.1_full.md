@@ -7,6 +7,8 @@ repo: "/Users/ayob/Documents/Kwara AI (existing Vite + React 19 + Tailwind v4 br
 mode: "Local-first: the demo runs on a phone hotspot with no internet required"
 ---
 
+> **Archived reference.** The build now runs from `docs/build/CORE.md`, `docs/build/PROGRESS.md` and `docs/build/blocks/*.md`. Agents should not load this file unless a block file points here. If the two disagree, `docs/build/` wins.
+
 # 0. Read this first
 
 You are the implementation agent. The hackathon starts in about 24 hours. There is one solo founder, one laptop (Apple M2, 16 GB), one **capture phone** and one **hotspot phone** (or MiFi). This document replaces v2 as the build instruction. v2 (`Mappa_Infrastructure_Platform_Live_Vision_Agent_Spec_v2.md`) is still the product vision and the honesty rules. Where they conflict, **this document wins**.
