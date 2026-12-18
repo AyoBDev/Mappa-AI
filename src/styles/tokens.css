@@ -1,0 +1,91 @@
+/*
+ * Kwara AI design tokens
+ * Source of truth: "Ayomikun Ayobami Brand" doc.
+ *
+ * Default Tailwind colours, radii and shadows are reset on purpose so ONLY
+ * brand tokens can be used ("Don't introduce colours outside the tokens").
+ */
+@theme {
+  /* ── Colour ─────────────────────────────────────────────── */
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  /* Core three + white */
+  --color-lime: #d8ff00; /* ground of every post; highlights inside cutouts */
+  --color-navy: #102c40; /* all text on lime, band, arrows, underlines, bursts */
+  --color-paper: #f7fafc; /* text on navy, speech bubbles, crosshatch */
+  --color-white: #ffffff; /* sticker outlines, cards in UI cutouts */
+
+  /* Inside UI cutouts only */
+  --color-mist: #eef2f5;
+  --color-line: #dde3e8;
+  --color-slate: #5a6e7c; /* captions on white / mist ONLY (4.7:1) */
+
+  /* Navy family */
+  --color-navy-deep: #0a1c29;
+  --color-navy-soft: #1e4a69;
+
+  /* Grid: navy @ 10% */
+  --color-grid-line: #102c401a;
+
+  /* ── Font families ──────────────────────────────────────── */
+  --font-poster: "Poppins", ui-sans-serif, system-ui, sans-serif;
+  --font-ui: "Urbanist Variable", ui-sans-serif, system-ui, sans-serif;
+
+  /* ── Type scale (size / line-height / weight) ───────────── */
+  /* Poster: Poppins */
+  --text-headline: 88px;
+  --text-headline--line-height: 1;
+  --text-headline--font-weight: 900;
+  --text-headline-landscape: 74px;
+  --text-headline-landscape--line-height: 1;
+  --text-headline-landscape--font-weight: 900;
+  --text-band: 42px;
+  --text-band--line-height: 1.1;
+  --text-band--font-weight: 800;
+  --text-bubble-title: 30px;
+  --text-bubble-title--line-height: 1.15;
+  --text-bubble-title--font-weight: 700;
+  --text-byline: 30px;
+  --text-byline--line-height: 1.2;
+  --text-byline--font-weight: 800;
+  --text-bubble-body: 21px;
+  --text-bubble-body--line-height: 1.35;
+  --text-bubble-body--font-weight: 500;
+
+  /* Interface: Urbanist */
+  --text-stat: 64px;
+  --text-stat--line-height: 1;
+  --text-stat--font-weight: 500;
+  --text-greeting: 26px;
+  --text-greeting--line-height: 1.25;
+  --text-greeting--font-weight: 600;
+  --text-card-title: 19px;
+  --text-card-title--line-height: 1.3;
+  --text-card-title--font-weight: 600;
+  --text-body: 15px;
+  --text-body--line-height: 1.5;
+  --text-body--font-weight: 500;
+  --text-caption: 13px;
+  --text-caption--line-height: 1.4;
+  --text-caption--font-weight: 500;
+
+  /* ── Spacing ────────────────────────────────────────────── */
+  /* Default 4px scale stays: p-2 = 8px (space-2), p-4 = 16px (space-4),
+     p-6 = 24px (space-6). Brand-named extras: */
+  --spacing-edge: 56px; /* min clear area around the frame edge */
+  --spacing-grid: 60px; /* grid cell size */
+
+  /* ── Corner radius ──────────────────────────────────────── */
+  --radius-*: initial;
+  --radius-sm: 16px;
+  --radius-card: 26px;
+  --radius-sticker: 40px;
+  --radius-pill: 999px;
+
+  /* ── Shadows ────────────────────────────────────────────── */
+  --shadow-*: initial;
+  --shadow-sticker: 0 18px 40px #102c4059; /* navy @ 35% */
+  --shadow-bubble: 0 10px 24px #102c4047; /* navy @ 28% */
+}

@@ -1,0 +1,12 @@
+@import "tailwindcss";
+
+/* Fonts, self-hosted via npm (no runtime Google Fonts request) */
+@import "@fontsource/poppins/500.css";
+@import "@fontsource/poppins/600.css";
+@import "@fontsource/poppins/700.css";
+@import "@fontsource/poppins/800.css";
+@import "@fontsource/poppins/900.css";
+@import "@fontsource-variable/urbanist/wght.css";
+
+@import "./styles/tokens.css";
+@import "./styles/base.css";

@@ -1,0 +1,80 @@
+@layer base {
+  html {
+    font-family: var(--font-ui);
+    color: var(--color-navy);
+    background-color: var(--color-lime);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    min-height: 100dvh;
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+    font-weight: 500;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-navy);
+    outline-offset: 3px;
+  }
+
+  ::selection {
+    background: var(--color-navy);
+    color: var(--color-lime);
+  }
+}
+
+@layer utilities {
+  /* The brand "ground": lime with a 60px navy-10% grid. */
+  .bg-ground {
+    background-color: var(--color-lime);
+    background-image:
+      linear-gradient(to right, var(--color-grid-line) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--color-grid-line) 1px, transparent 1px);
+    background-size: var(--spacing-grid) var(--spacing-grid);
+  }
+
+  /*
+   * Type roles: family + size + leading + weight (+ casing for poster roles)
+   * travel together so a role can never be half-applied.
+   */
+  .type-headline {
+    font: 900 var(--text-headline) / 1 var(--font-poster);
+    text-transform: uppercase;
+  }
+  .type-headline-landscape {
+    font: 900 var(--text-headline-landscape) / 1 var(--font-poster);
+    text-transform: uppercase;
+  }
+  .type-band {
+    font: 800 var(--text-band) / 1.1 var(--font-poster);
+    text-transform: uppercase;
+  }
+  .type-byline {
+    font: 800 var(--text-byline) / 1.2 var(--font-poster);
+  }
+  .type-bubble-title {
+    font: 700 var(--text-bubble-title) / 1.15 var(--font-poster);
+  }
+  .type-bubble-body {
+    font: 500 var(--text-bubble-body) / 1.35 var(--font-poster);
+  }
+
+  .type-stat {
+    font: 500 var(--text-stat) / 1 var(--font-ui);
+    font-variant-numeric: tabular-nums;
+  }
+  .type-greeting {
+    font: 600 var(--text-greeting) / 1.25 var(--font-ui);
+  }
+  .type-card-title {
+    font: 600 var(--text-card-title) / 1.3 var(--font-ui);
+  }
+  .type-body {
+    font: 500 var(--text-body) / 1.5 var(--font-ui);
+  }
+  .type-caption {
+    font: 500 var(--text-caption) / 1.4 var(--font-ui);
+  }
+}

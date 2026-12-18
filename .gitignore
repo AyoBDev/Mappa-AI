@@ -1,0 +1,14 @@
+node_modules
+dist
+*.local
+.DS_Store
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+worktrees/
+.venv/
+__pycache__/
+.pytest_cache/
+server/data/
+.claude/.cc-writes
