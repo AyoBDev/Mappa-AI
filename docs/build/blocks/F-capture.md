@@ -1,5 +1,7 @@
 # Block F: Capture observation from live
 
+> **From E2 (must do):** before an evidence frame is written to disk and its SHA-256 is computed, blur every `person_present` detection of that inference with `blur_regions(image, boxes)` from `server/app/privacy.py` (already built and tested in E2; the boxes are the inference's stored detections). The hash and the saved file are of the blurred image. The live AI view is not blurred. Add a test first: a saved evidence JPEG has changed pixels inside a `person_present` box and identical pixels outside it. Vehicles are not blurred, but no number plate is ever read or stored.
+
 Hours 12–13.5. Turns a selected detection into a persisted, evidence-backed observation. Read `server/app/schemas.py`, `src/features/vision/useLiveVision.ts` and `src/lib/dataSource.ts` first.
 
 ## Backend: `POST /api/observations` (reviewer, multipart)

@@ -76,6 +76,35 @@ describe("AIViewPanel with an analysed frame", () => {
     expect(screen.getByText("Looking for: pothole, cracked road")).toBeInTheDocument();
   });
 
+  it("adds the road users to the looking-for line", () => {
+    renderPanel({ roadUserPhrases: ["person", "car", "truck"] });
+
+    expect(
+      screen.getByText("Looking for: pothole, cracked road · Road users: person, car, truck"),
+    ).toBeInTheDocument();
+  });
+
+  it("shows only the pack phrases when there are no road-user phrases", () => {
+    renderPanel({ roadUserPhrases: [] });
+
+    expect(screen.getByText("Looking for: pothole, cracked road")).toBeInTheDocument();
+  });
+
+  it("labels a person detection by type with its model score and nothing else", () => {
+    const person = makeDetection({
+      detectionId: "det-person",
+      label: "person",
+      classKey: "person_present",
+      score: 0.64,
+    });
+    renderPanel({ frame: makeFrame({ result: makeInferenceResult({ detections: [person] }) }) });
+
+    const box = screen.getByRole("button", { name: "person, model score 0.64" });
+
+    expect(box).toHaveTextContent(/^person · 0\.64$/);
+    expect(box.getAttribute("aria-label")).not.toMatch(/\bid\b|track|#\d/i);
+  });
+
   it("draws a box and a chip with the label and model score for each detection", () => {
     renderPanel();
 

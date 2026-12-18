@@ -16,6 +16,7 @@ import { useObservations } from "@/features/observations/useObservations";
 import { AIViewPanel } from "@/features/vision/AIViewPanel";
 import { PILL_FOR_STATUS } from "@/features/vision/AIStatusPill";
 import { EventTimeline } from "@/features/vision/EventTimeline";
+import { ROAD_USER_PHRASES } from "@/features/vision/roadUsers";
 import { useLiveVision, type LiveVision, type LiveVisionDeps } from "@/features/vision/useLiveVision";
 import { useDataSource } from "@/lib/DataSourceProvider";
 import { useAsync } from "@/lib/useAsync";
@@ -65,6 +66,7 @@ function VideoColumn({ phone, vision, promptPhrases }: { phone: PhoneConnection;
         status={vision.status}
         reason={vision.reason}
         promptPhrases={promptPhrases}
+        roadUserPhrases={ROAD_USER_PHRASES}
         nowMs={phone.nowMs}
         selectedId={selectedDetectionId}
         onSelect={setSelectedDetectionId}

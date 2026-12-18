@@ -141,7 +141,11 @@ describe("Command live AI", () => {
     );
     expect(screen.getByRole("img", { name: "Analysed frame" })).toHaveAttribute("src", "blob:analysed");
     expect(screen.getByText("Analysed 0.0 s ago · 640 ms · grounding-dino-tiny · mps")).toBeInTheDocument();
-    expect(screen.getByText("Looking for: pothole, street light")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Looking for: pothole, street light · Road users: person, car, truck, bus, motorcycle, tricycle",
+      ),
+    ).toBeInTheDocument();
     const timeline = screen.getByText("Event timeline").closest("div")!.parentElement!;
     expect(within(timeline).getByText(/model score 0\.42/)).toBeInTheDocument();
   });

@@ -57,12 +57,19 @@ function DetectionBox({ detection, box, selected, onSelect }: {
   );
 }
 
+function lookingForText(promptPhrases: string[], roadUserPhrases: readonly string[]): string {
+  const packPart = `Looking for: ${promptPhrases.join(", ")}`;
+  return roadUserPhrases.length > 0 ? `${packPart} · Road users: ${roadUserPhrases.join(", ")}` : packPart;
+}
+
 interface AIViewPanelProps {
   frame: AnalysedFrame | null;
   status: AIStatus;
   reason: string | null;
   /** What the active pack asks the model to look for. */
   promptPhrases: string[];
+  /** The people and vehicle types asked for in every domain. */
+  roadUserPhrases?: readonly string[];
   nowMs: number;
   /** A detection id, WHOLE_FRAME, or null. */
   selectedId: string | null;
@@ -71,7 +78,7 @@ interface AIViewPanelProps {
 }
 
 /** The frame the model analysed, with the boxes it returned. Never boxes over the live video. */
-export function AIViewPanel({ frame, status, reason, promptPhrases, nowMs, selectedId, onSelect, onRetry }: AIViewPanelProps) {
+export function AIViewPanel({ frame, status, reason, promptPhrases, roadUserPhrases = [], nowMs, selectedId, onSelect, onRetry }: AIViewPanelProps) {
   const stageRef = useRef<HTMLDivElement>(null);
   const { width, height } = useElementSize(stageRef);
   const showFrame = frame !== null && status !== "not_configured";
@@ -106,7 +113,7 @@ export function AIViewPanel({ frame, status, reason, promptPhrases, nowMs, selec
       ) : (
         <Caption>{NOTHING_ANALYSED_MESSAGE}</Caption>
       )}
-      {promptPhrases.length > 0 && <Caption>Looking for: {promptPhrases.join(", ")}</Caption>}
+      {promptPhrases.length > 0 && <Caption>{lookingForText(promptPhrases, roadUserPhrases)}</Caption>}
       <div className="flex gap-2">
         <Button variant="secondary" size="sm" disabled={!showFrame} onClick={() => onSelect(WHOLE_FRAME)}>
           Select whole frame

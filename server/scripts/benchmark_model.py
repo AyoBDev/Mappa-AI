@@ -23,6 +23,9 @@ import torch
 from PIL import Image
 from transformers import AutoModelForZeroShotObjectDetection, AutoProcessor
 
+from app.domain.road_users import load_road_user_prompts
+from app.vision.grounding_dino import build_text_prompt
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEMO_PHOTOS_DIR = REPO_ROOT / "public" / "demo" / "photos"
 FALLBACK_PHOTOS_DIR = Path.home() / "Downloads"
@@ -93,10 +96,10 @@ def threshold_kwargs(post_process, box_threshold: float, text_threshold: float) 
     return kwargs
 
 
-def detect(model, processor, model_id, image, device, box_threshold, text_threshold):
+def detect(model, processor, model_id, image, device, box_threshold, text_threshold, text_prompt=GROUNDING_PROMPT):
     target_sizes = [image.size[::-1]]
     if is_grounding_dino(model_id):
-        inputs = processor(images=image, text=GROUNDING_PROMPT, return_tensors="pt").to(device)
+        inputs = processor(images=image, text=text_prompt, return_tensors="pt").to(device)
         with torch.no_grad():
             outputs = model(**inputs)
         kwargs = threshold_kwargs(
@@ -142,12 +145,62 @@ def benchmark_device(model_id, device, images, box_threshold, text_threshold) ->
     )
 
 
+ROAD_USER_WORDS = {"person", "car", "truck", "bus", "motorcycle", "tricycle"}
+
+
+def pack_spans(found) -> set[str]:
+    """The detected spans that are not road users, for comparing a pack-only run with a combined run."""
+    return {label.strip().lower() for label, _ in found if label.strip().lower() not in ROAD_USER_WORDS}
+
+
+def compare_road_user_prompts(model_id, device, images, box_threshold, text_threshold) -> None:
+    """--with-road-users: time pack prompts alone vs pack + road users, and check pack boxes survive."""
+    processor = AutoProcessor.from_pretrained(model_id)
+    model = AutoModelForZeroShotObjectDetection.from_pretrained(model_id).to(device).eval()
+    pack_prompt = GROUNDING_PROMPT
+    road_phrases = [prompt.phrase for prompt in load_road_user_prompts()]
+    combined_prompt = ". ".join(LABELS + road_phrases) + "."
+    print(f"combined phrases: {len(LABELS) + len(road_phrases)}  (app prompt format check: {build_text_prompt([]) == '.'})")
+    detect(model, processor, model_id, images[0], device, box_threshold, text_threshold, combined_prompt)
+    sync(device)  # warm-up, excluded
+    pack_ms: list[float] = []
+    combined_ms: list[float] = []
+    lost: list[str] = []
+    for index, image in enumerate(images, start=1):
+        runs = {}
+        for name, prompt in (("pack", pack_prompt), ("combined", combined_prompt)):
+            start = time.perf_counter()
+            found = detect(model, processor, model_id, image, device, box_threshold, text_threshold, prompt)
+            sync(device)
+            runs[name] = (found, (time.perf_counter() - start) * 1000)
+        pack_ms.append(runs["pack"][1])
+        combined_ms.append(runs["combined"][1])
+        missing = pack_spans(runs["pack"][0]) - pack_spans(runs["combined"][0])
+        lost.extend(f"image{index:02d}:{span}" for span in sorted(missing))
+        road = ", ".join(f"{label} {score:.2f}" for label, score in runs["combined"][0] if label.strip().lower() in ROAD_USER_WORDS)
+        print(
+            f"  image{index:02d} pack {runs['pack'][1]:6.0f} ms | combined {runs['combined'][1]:6.0f} ms | "
+            f"pack spans lost: {sorted(missing) or 'none'} | road users: {road or 'none'}"
+        )
+    print(
+        f"RESULT road-users model={model_id} device={device} n={len(images)} "
+        f"pack median={statistics.median(pack_ms):.0f} ms p90={p90(pack_ms):.0f} ms | "
+        f"combined median={statistics.median(combined_ms):.0f} ms p90={p90(combined_ms):.0f} ms | "
+        f"pack spans lost in combined: {len(lost)} {lost}"
+    )
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model", default=GROUNDING_MODEL_ID)
     parser.add_argument("--devices", nargs="+", default=["mps", "cpu"])
     parser.add_argument("--photos-dir", type=Path, default=None)
     parser.add_argument("--box-threshold", type=float, default=DEFAULT_BOX_THRESHOLD)
+    parser.add_argument(
+        "--with-road-users",
+        action="store_true",
+        help="compare the pack prompts alone with pack + road-user prompts (Block E2)",
+    )
     parser.add_argument("--text-threshold", type=float, default=DEFAULT_TEXT_THRESHOLD)
     args = parser.parse_args()
 
@@ -158,6 +211,10 @@ def main() -> None:
         print(f"  image{index:02d} = {path.name}")
     print(f"thresholds: box={args.box_threshold} text={args.text_threshold}")
     images = [load_resized(path) for path in paths]
+    if args.with_road_users:
+        for device in args.devices:
+            compare_road_user_prompts(args.model, device, images, args.box_threshold, args.text_threshold)
+        return
     for device in args.devices:
         benchmark_device(args.model, device, images, args.box_threshold, args.text_threshold)
 
