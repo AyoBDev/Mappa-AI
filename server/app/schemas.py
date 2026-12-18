@@ -97,6 +97,11 @@ class ReviewRequest(CamelModel):
         return self
 
 
+class CreatedObservation(CamelModel):
+    id: str
+    review_state: ReviewState
+
+
 class ReviewResult(CamelModel):
     id: str
     review_state: ReviewState

@@ -1,18 +1,20 @@
-"""Observation routes: list, detail, review, domain view. (Create-from-capture is Block F.)"""
+"""Observation routes: save from capture, list, detail, review, domain view."""
 
 from __future__ import annotations
 
 import sqlite3
 from datetime import datetime
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
 
 from app import observation_store as store
-from app.config import LIST_DEFAULT_LIMIT, LIST_MAX_LIMIT
-from app.deps import get_db, get_now
+from app import observations_service as capture
+from app.config import LIST_DEFAULT_LIMIT, LIST_MAX_LIMIT, Settings
+from app.deps import get_db, get_now, get_settings
 from app.domain.views import build_domain_view, load_packs
 from app.review import apply_review
 from app.schemas import (
+    CreatedObservation,
     DomainName,
     DomainView,
     ObservationDetail,
@@ -27,6 +29,36 @@ router = APIRouter(prefix="/api/observations", dependencies=[Depends(require_rev
 
 def not_found() -> HTTPException:
     return HTTPException(404, detail={"code": "not_found", "message": "Observation not found."})
+
+
+@router.post("", response_model=CreatedObservation, response_model_by_alias=True)
+def create_observation(
+    frame: UploadFile = File(...),
+    inference_id: str = Form(..., alias="inferenceId"),
+    capture_session_id: str = Form(..., alias="captureSessionId"),
+    observed_at: str = Form(..., alias="observedAt"),
+    detection_id: str | None = Form(None, alias="detectionId"),
+    note: str | None = Form(None),
+    manual_lat: float | None = Form(None, alias="manualLat"),
+    manual_lon: float | None = Form(None, alias="manualLon"),
+    db: sqlite3.Connection = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+    now: datetime = Depends(get_now),
+) -> CreatedObservation:
+    request = capture.CaptureRequest(
+        frame=frame.file.read(),
+        inference_id=inference_id,
+        capture_session_id=capture_session_id,
+        observed_at=observed_at,
+        detection_id=detection_id or None,
+        note=note or None,
+        manual_lat=manual_lat,
+        manual_lon=manual_lon,
+    )
+    try:
+        return capture.create_observation(db, settings.evidence_dir, request, now)
+    except capture.CaptureRefused as refused:
+        raise HTTPException(400, detail={"code": refused.code, "message": refused.message}) from None
 
 
 @router.get("", response_model=list[ObservationSummary], response_model_by_alias=True)

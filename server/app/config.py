@@ -18,6 +18,10 @@ DEFAULT_PAIRING_TTL_MINUTES = 10
 DEFAULT_MAP_MODE = "offline"
 MAX_INFERENCE_SIDE_PX = 800
 MAX_PROMPTS_PER_PACK = 6
+# A saved observation takes the GPS point received nearest to the moment of saving, within this window.
+GPS_MATCH_WINDOW_SECONDS = 30
+EVIDENCE_MEDIA_TYPE = "image/jpeg"
+EVIDENCE_JPEG_QUALITY = 92  # only used when a frame had to be re-encoded after blurring
 LIST_DEFAULT_LIMIT = 100
 LIST_MAX_LIMIT = 500
 

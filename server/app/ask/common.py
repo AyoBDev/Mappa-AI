@@ -5,9 +5,10 @@ from __future__ import annotations
 import sqlite3
 from dataclasses import dataclass, field
 
+from app.privacy import PERSON_CLASS_KEY
+
 CLASS_KEY_SUFFIX = "_candidate"
 ROAD_USER_FAMILY = "people and vehicles"
-PERSON_CLASS_KEY = "person_present"
 VEHICLE_CLASS_PREFIX = "vehicle_"
 
 

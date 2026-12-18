@@ -1,7 +1,7 @@
 """Privacy helpers for saved evidence (CORE section 2, rule 9).
 
-Block F must call `blur_regions` on every `person_present` box before an evidence frame is written
-to disk and its SHA-256 is computed.
+`observations_service` calls `blur_regions` on every `person_present` box before an evidence frame
+is written to disk and its SHA-256 is computed.
 """
 
 from __future__ import annotations
@@ -10,6 +10,7 @@ from PIL import Image, ImageFilter
 
 from app.schemas import BBox
 
+PERSON_CLASS_KEY = "person_present"
 BLUR_PADDING_FRACTION = 0.10
 # Strong enough that faces and clothing cannot be made out at the 640 px working size.
 BLUR_RADIUS_PX = 12
