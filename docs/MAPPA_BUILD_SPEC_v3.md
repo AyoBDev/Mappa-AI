@@ -17,6 +17,11 @@ The one thing that must work:
 
 **Local-first means:** at demo time, the laptop and the capture phone join the same hotspot, and **everything runs on the laptop**: the web app, the API, the AI model, the map tiles and the video connection. Internet is not required at demo time. It is only needed once, before the event, to download packages, the model and the map (Section 0.2).
 
+**Submission requirement (from the hackathon):** "Give a demo link, or a recording link if your project cannot be hosted. The demo must open without signing in." The live system cannot be hosted (it needs the laptop's model, a phone and a hotspot), so the submission is:
+1. **Recording link (required):** a screen recording of a real live run, publicly viewable without sign-in.
+2. **Showcase link (strongly recommended):** a static, read-only build of the app that replays one real recorded session, hosted publicly, no sign-in, clearly labelled as recorded.
+Section 15 has the details. Both depend on Blocks A–F working first.
+
 Everything else is secondary. If you are running out of time, cut from the bottom of the priority list in Section 9, never from the honesty rules in Section 2.
 
 ## 0.1 Working rules
@@ -46,6 +51,8 @@ The laptop was offline when this spec was written (`brew` could not resolve `for
 | 8 | Founder's own media | Real Ilorin photos (6–10) and one short real clip in `public/demo/` | varies |
 
 Then set `HF_HUB_OFFLINE=1` in `.env` so the model never tries to reach the internet at demo time.
+
+Internet is needed a second time only for submission (Block I): uploading the recording and deploying the static showcase.
 
 **Offline check (exit of Block A):** with Wi-Fi off, `./scripts/dev.sh` starts, `/api/health` reports the model `ready`, and the map renders Ilorin from the local file.
 
@@ -86,6 +93,7 @@ Then set `HF_HUB_OFFLINE=1` in `.env` so the model never tries to reach the inte
 8. Fallback video (frame relay or prerecorded clip) is labelled `DEMO FALLBACK` / `PRERECORDED DEMO CLIP` for the whole time it is on screen.
 9. No audio. No face, plate or person identification. No raw video storage: only frames the operator chooses to save.
 10. Insurance view never shows a risk score or premium. Telecom view never claims signal/RF quality. Emergency view never declares an incident or dispatches. No claims of any official integration.
+11. The hosted showcase shows a permanent `RECORDED SESSION · <date> · NOT LIVE` banner. It contains only real model outputs exported from a real run (plus the labelled synthetic seed). It never runs fake inference and never shows a `LIVE` pill.
 
 ---
 
@@ -163,13 +171,14 @@ server/
       intents.py          rule-based Ask Mappa
   data/                   gitignored: mappa.db, evidence/*.jpg
   tests/
-  scripts/download_model.py, benchmark_model.py
+  scripts/download_model.py, benchmark_model.py, export_showcase.py
 scripts/
   dev.sh                  detects LAN IP, (re)makes cert if IP changed, starts FastAPI + Vite, prints phone URL
   make_cert.sh            mkcert for localhost, 127.0.0.1 and the LAN IP
 public/
   maps/                   ilorin.pmtiles, glyphs, sprites
   demo/                   founder's real photos and clip
+  showcase/               exported session.json + evidence JPEGs (Section 15.2)
 src/
   pages/                  Landing, Command, Capture, Pair, ObservationDetail, Demo
   features/
@@ -476,7 +485,7 @@ Response: `{ answer, observationIds, inferenceIds, limitations, intent }`. If no
 
 # 9. Build order (time-boxed)
 
-Hours are working hours, not clock hours. Leave 6+ hours for sleep and travel. **At the end of every block the app must run.**
+Hours are working hours, not clock hours. 18 working hours leaves very little sleep inside 24; if the submission deadline is earlier than the live demo, do Blocks H–I as soon as Block F works and polish afterwards. **At the end of every block the app must run.**
 
 | Block | Hours | Deliverable | Exit check |
 |---|---|---|---|
@@ -488,9 +497,12 @@ Hours are working hours, not clock hours. Leave 6+ hours for sleep and travel. *
 | E. Live AI loop | 9.5–12 | FrameSampler (1 fps, one in flight, 640 px JPEG), AI view panel with boxes, timeline, status pills, latency display, error/empty/not-configured states. | Pointing the phone at a printed road photo shows real boxes within ~2 s. |
 | F. Capture from live | 12–13.5 | Capture observation from the analysed frame, nearest-GPS matching, manual-location picker on the map, evidence storage, map pin appears. | Captured observation survives a desktop refresh and opens in detail with all provenance. |
 | G. Fallbacks + polish | 13.5–15 | Prerecorded clip source, frame relay (if not already built), `/demo` pre-flight checklist and reset, idle/empty/error states, 1280 px layout check, README, `.env.example`, `THIRD_PARTY_NOTICES.md`, vitest for bbox scaling and sampler skip logic. | `npm run typecheck && npm run build && npm test && uv run pytest` all green. |
-| H. Rehearsal | 15–16 | Run the full 4-minute script 3 times on the real phones, hotspot and laptop, with internet off (Section 10). | Three clean runs. Fix only what broke. |
+| H. Rehearsal + recording | 15–16.5 | Run the full 4-minute script 3 times on the real phones, hotspot and laptop, with internet off (Section 10). Record the best run (Section 15.1). Export that session (Section 15.2). | Three clean runs; one recording saved locally; `showcase/session.json` exported. |
+| I. Showcase + submit | 16.5–18 | Showcase build mode (Section 15.2), deploy it, upload the recording, check both links in a private browser window. Needs internet. | Both links open without sign-in on a phone and a laptop that are not logged in to anything. |
 
-If behind schedule, cut in this order: Ask Mappa free-text box (keep chips) → `/pair` manual code page (keep QR) → frame relay if WebRTC works (keep prerecorded clip) → observation detail page (keep the drawer) → domain lens on the detail page (keep it in the drawer). **Never cut:** honest states, synthetic labels, review history, the four domain lenses in the drawer.
+If behind schedule, cut in this order: Ask Mappa free-text box (keep chips) → `/pair` manual code page (keep QR) → frame relay if WebRTC works (keep prerecorded clip) → observation detail page (keep the drawer) → domain lens on the detail page (keep it in the drawer) → **hosted showcase link (submit the recording link alone)**. **Never cut:** honest states, synthetic labels, review history, the four domain lenses in the drawer, **the recording**.
+
+If live phone video is still not working by hour 13, record the run using the prerecorded clip as the source (labelled on screen) so a submission exists, then keep fixing.
 
 ---
 
@@ -608,4 +620,48 @@ List each with code licence and, separately, weights/data licence, checked again
 
 # 14. Explicitly not in this build
 
-Native apps; LiveKit or any media server; Cloudflare tunnel; PostGIS/Supabase; assets/assertions/domain_assessments tables; SAM 2; object tracking; multi-phone sessions; route playback; exports; LLM-powered Ask Mappa; real auth; cloud deployment; continuous recording; any person/face/plate identification; any risk score, RF metric, or incident declaration. These belong in the pitch's roadmap slide, not the build.
+Native apps; LiveKit or any media server; Cloudflare tunnel; PostGIS/Supabase; assets/assertions/domain_assessments tables; SAM 2; object tracking; multi-phone sessions; route playback; GeoJSON/report exports; LLM-powered Ask Mappa; real auth; hosting the live backend or model (only the static showcase is hosted); continuous recording; any person/face/plate identification; any risk score, RF metric, or incident declaration. These belong in the pitch's roadmap slide, not the build.
+
+---
+
+# 15. Submission: recording link and showcase link
+
+The hackathon requires a link that opens **without signing in**. The live system runs on a laptop, a phone and a hotspot, so it cannot be hosted. Submit both of the links below; the recording is mandatory.
+
+## 15.1 Recording link (required)
+
+- **What to record:** the full 4-minute script (Section 10.4) on the real setup. Capture the laptop screen with macOS screen recording (Cmd+Shift+5 → Record Entire Screen). Also film the phone in hand (a second phone or a short phone screen recording) so viewers can see the camera is real; cut it in as a small inset or a 5-second intro shot.
+- **Narration:** short voice-over or on-screen captions. State plainly what is live (phone video, AI inference on the laptop, capture, review) and what is synthetic (the `DEMO / SYNTHETIC` seed records). If the prerecorded clip was used as the source, say so.
+- **Length:** 3–5 minutes. Show the AI timing line ("640 ms · grounding-dino-tiny · mps") on screen at least once.
+- **Before uploading, check the video for:** faces, number plates, house numbers, or the founder's personal details in the frame or on screen (notifications, browser tabs). Re-record or blur if needed.
+- **Hosting:** YouTube (Unlisted) or Google Drive (Share → "Anyone with the link" → Viewer). The founder uploads it from their own account; the agent does not create accounts or upload anything.
+- **Check:** open the link in a private/incognito window, signed out. It must play without a sign-in prompt.
+
+## 15.2 Showcase link (static, read-only)
+
+A build of the same React app that runs **with no backend**, from an exported real session. Judges can click through the observation, see the evidence frame and real boxes, review it, switch the four domain lenses and use Ask Mappa.
+
+Export (`uv run python server/scripts/export_showcase.py --session <id>`):
+- Writes `public/showcase/session.json`: the session, its observations, the inferences and detections linked to those observations, review history, telemetry points used, domain pack JSON, and the synthetic seed (still flagged `is_synthetic`).
+- Copies only the evidence JPEGs of exported observations into `public/showcase/evidence/`. Re-check each one for faces/plates/personal details before publishing.
+- Rounds GPS to 3 decimal places (about 100 m) in the export, and the showcase says so, unless the founder chooses otherwise. Do not publish exact home or workplace locations.
+
+Showcase mode (`VITE_APP_MODE=showcase`, `npm run build:showcase`):
+- A `DataSource` interface in `src/lib/` with two implementations: `api` (live, FastAPI) and `showcase` (reads `session.json`). Pages and features use only the interface, so the screens are the same code.
+- Domain views and Ask Mappa run client-side in showcase mode, using the same pack JSON and the same intent rules. Put the shared rules in one module used by both modes (the Python version for live, a TypeScript port for showcase), with the same test cases on both sides so they cannot drift.
+- Review actions are stored in `localStorage` only, with a visible note: "Changes in this showcase are saved only in your browser."
+- The live video panel shows the recording (embed the YouTube/Drive video, or the evidence frames as a still sequence) with the `RECORDED SESSION · <date> · NOT LIVE` banner. "Connect phone" is replaced with "Watch the live recording" linking to Section 15.1's video.
+- Map uses the online style (`VITE_MAP_MODE=online`, OpenFreeMap) or the `.pmtiles` file served from the static host (check the host's file size limit). Keep the OSM attribution.
+- No API calls, no keys, no backend. It must work as plain static files.
+
+Hosting: any static host the founder already has or signs up for (GitHub Pages, Netlify, Cloudflare Pages, Vercel). The founder creates the account and deploys; the agent prepares `dist/` and writes exact deploy steps for one chosen host in the README. For client-side routes, add the host's SPA fallback (e.g. `404.html` copy for GitHub Pages, `_redirects` for Netlify/Cloudflare) or use hash routing in showcase mode.
+
+Check: open the showcase link in a private window on a phone and a laptop, signed out. It must load, show the banner, open the observation, switch all four lenses and answer the signal-quality question.
+
+## 15.3 Submission text template
+
+> **Demo (recording):** <YouTube/Drive link>. Real phone camera streamed to a laptop over a local hotspot; AI inference (Grounding DINO tiny) runs on the laptop. The system runs offline, so it is not hosted live.
+> **Interactive showcase (read-only, no sign-in):** <static link>. Replays the real session from the recording; synthetic demo records are labelled.
+> **Code:** <repo link, if submitting one>.
+
+Add to the acceptance tests: export contains no observation without an evidence file; showcase build makes zero network requests to `/api`; banner present on every page; both links verified signed-out.
