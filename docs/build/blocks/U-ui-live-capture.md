@@ -48,6 +48,7 @@ Grid: 8 columns left, 4 right, as in the design.
 - **Radii/spacing/type:** match the design's tokens (card 26 px, sm 16 px, pill). Map the design's type scale onto the existing `type-*` utilities where they already match; add only what is missing.
 - **Mono font:** the design uses JetBrains Mono. Install `@fontsource/jetbrains-mono` (500 weight), import locally. No Google Fonts links: the demo runs offline.
 - **Icons:** the design uses Material Symbols from Google's CDN, which will not load offline. Use `lucide-react` (MIT, tree-shaken, offline) with these equivalents: radar → `Radar`, videocam → `Video`, map → `Map`, layers → `Layers`, restart_alt → `RotateCcw`, add_location_alt → `MapPinPlus`. 2 px stroke, navy (CORE §8). Before installing, follow the global research rule: record lucide-react vs `@material-symbols/svg-400` vs inline SVG in DECISIONS.md, one short entry.
+- **No cards inside cards.** The design nests bordered tiles inside cards (the detection strip inside the stream card, the GPS tiles inside the session card). Build them flat: detection items are rows or chips separated by `line` dividers and spacing, not bordered cards; the GPS and accuracy values are label/value pairs separated by a divider. The selected detection keeps its lime fill.
 - The design's `max-w-[1440px]` centred container, `px-space-6`, `gap-space-6` apply to all three workspaces.
 
 ## Tests first
