@@ -1,8 +1,8 @@
 # Block U: Command UI from the founder's design
 
-About 2 hours. Runs after G and before H. Restyles the command centre to the founder's designs in `docs/design/live-capture.html` and `docs/design/domain-lenses.html` (supplied 18 Dec 2026). **This is a UI block: no backend changes, no new API, no new behaviour beyond what is listed.** Every existing test of behaviour must still pass. Where a test asserted layout or wording that this block changes on purpose, update it and log why in PROGRESS.md.
+About 2 hours. Runs after G and before H. Restyles the command centre to the founder's designs in `docs/design/live-capture.html`, `docs/design/domain-lenses.html` and `docs/design/domain-packs.html` (supplied 18 Dec 2026). **This is a UI block: no backend changes except the one read-only endpoint in U5, and no new behaviour beyond what is listed.** Every existing test of behaviour must still pass. Where a test asserted layout or wording that this block changes on purpose, update it and log why in PROGRESS.md.
 
-Read both design files first. Its sample values (YOLOv8, cuda:0, 42 ms, 28 fps, MAP-492, Field Pixel 8, Lagos coordinates, "Ahmadu Bello Way", OBS-1043, battery) are placeholders. **Never copy a sample value. Every number on screen comes from the app's real state, or shows "—".**
+Read all three design files first. Its sample values (YOLOv8, cuda:0, 42 ms, 28 fps, MAP-492, Field Pixel 8, Lagos coordinates, "Ahmadu Bello Way", OBS-1043, battery) are placeholders. **Never copy a sample value. Every number on screen comes from the app's real state, or shows "—".**
 
 ## U1. Shell: header and three workspaces
 
@@ -67,6 +67,27 @@ Grid: 8 columns left, 4 right, as in the design. It shows **one observation** th
 - Answer block (no card inside the card: use a `line` divider above it): mono intent chip `Intent: <intent>` and `Pack: <domain>`; the `answer` text; citation chips for every id in `observationIds` (each a link to `/command/map?obs=<id>`) and `inferenceIds` (plain); a "Limitations" list from `limitations`, with an info icon in navy (no warning colour). Never an answer without its citations when the API gave some.
 - Errors: "Ask Mappa could not answer: <reason>." Empty answers are shown as the API returns them, never padded.
 
+## U5. Domain Packs & Class Rules (`/command/lenses/packs`)
+
+A sub-page of the Domain Lenses workspace (the nav keeps "Domain Lenses & Ask AI" current). Reached by a "Pack rules" secondary button on the lenses page; the page has "Back to Domain Lenses". It explains, to a judge, exactly what each pack tells the model to look for and what it will never claim. Data from the existing `GET /api/domain-packs` and `GET /api/domain-packs/{id}`.
+
+**Honesty first.** The design's sample content cannot be shown: there is no per-class minimum confidence (thresholds are global), no severity or priority (CORE §2 rule 10), no SLA or dispatch codes, and the intents `dispatch_triage`, `sla_summary`, `corridor_cluster` do not exist. The Severity column, the Priority/Urgent pills and the red Emergency icon are dropped.
+
+**Title row:** headline "Domain packs and class rules"; caption "What each pack asks the model to look for, and what it never concludes." No API paths on screen. "Back to Domain Lenses" on the right.
+
+**Four pack cards** (4 across): the active domain's card is lime with an `Active pack` navy pill; others white with `Available`. Each card: name, the domain's lucide icon (same as U4, navy), mono `v<version> · <promptCount> prompts`. Clicking a card sets the active domain everywhere (shared with Live Capture and the lenses).
+
+**Class rules table** (8 columns, white card): heading `<Pack name>: what the model looks for`; mono chip `v<version>`. Columns:
+| Looks for (prompt) | Shown as | Matches words | Class key |
+|---|---|---|---|
+| `phrase` | `label` (lime label chip, the same chip as on the video stage) | `matchTerms` joined | `classKey` (mono, slate) |
+Then a second, smaller table "Road users (every pack)" with the six road-user prompts, same columns. Under both, one mono line with the real thresholds from `/api/health` or config: `Thresholds for every class: box ≥ 0.30 · text ≥ 0.25 · model grounding-dino-tiny`. A last note: "Anything the model returns that matches no prompt is shown as \"<words> (unclassified)\", and a mix of prompts as \"mixed: … (unclassified)\". It is never upgraded to a class."
+
+**Right card, "Ask Mappa AI rules":**
+- Body: "Answers are built by rules from this session's stored records. No language model. Every answer cites the observation ids it used and lists its limits."
+- "Questions it understands": the real intents with one example each, from a new read-only endpoint `GET /api/ask/intents` returning `[{intent, example}]` built from `app/ask/intents.py` (`session_summary`, `needs_review`, `by_category`, `insurer_needs`, `signal_quality`; not `unknown`). Test-first in pytest. Show the example question as the chip text with the intent name in mono below it; clicking one goes to the lenses page and asks it.
+- "This pack never concludes": the pack's `cannotConclude` list (divider above it, no nested card), then `requiredInputs` under "A person must supply".
+
 ## U3. Design system changes
 
 - **Colours:** the founder's design adds `success`, `success-soft`, `warning`, `warning-soft`, `error`, `error-soft`. Add them to `src/styles/tokens.css` with the design's hex values. Use them only for save success/failure banners and the End session button. Status pills keep CORE §8's navy/lime/paper states. Update CORE §8 to say so (founder decision).
@@ -91,9 +112,13 @@ Grid: 8 columns left, 4 right, as in the design. It shows **one observation** th
 11. Lenses honesty: outside the "can't conclude" lists (where packs legitimately name limits such as "Severity" or "Dispatch decisions"), the rendered page never contains `Risk Index`, `risk score`, `SLA`, `Priority P`, `Severity:`, `Alert: Active`, `cm depth`, `/api/`; Ask's caption says the answers are rule-based; a rejected observation dims all lenses with the record-only note.
 12. Ask card: sends `selectedObservationId` and `domainPackId`; renders intent, answer, observation citation links and limitations; an error shows the reason.
 13. `/command/lenses` with no observations shows the empty state; with no `obs` it picks the most recent.
-14. No external URLs: a test that scans built `dist/` (or the source) for `fonts.googleapis`, `cdn.tailwindcss`, `googleusercontent` fails if any is present.
+14. Packs page: four pack cards from `GET /api/domain-packs` with real version and prompt count; the active one is lime; clicking another changes the active domain everywhere; the class table rows equal the pack's prompts (phrase, label, matchTerms, classKey) plus the six road users; the thresholds line uses real values.
+15. Packs honesty: the page never contains `Severity`, `Priority`, `Urgent`, `SLA`, `Min Conf`, `dispatch_triage`, `sla_summary`, `corridor_cluster`, `/api/` (outside the pack's own `cannotConclude` text).
+16. `GET /api/ask/intents` (pytest, first): returns the five supported intents with an example each, never `unknown`; the frontend lists them and clicking one asks that question on the lenses page.
+17. No external URLs: a test that scans built `dist/` (or the source) for `fonts.googleapis`, `cdn.tailwindcss`, `googleusercontent` fails if any is present.
 
 ## Manual
+- `/command/lenses/packs` at 1440×900: four pack cards in one row; the table fits without horizontal scroll.
 - `/command/lenses` at 1440×900: the banner and all four lens cards fit; Ask answers a suggested question with citations.
 - `/command` at 1440×900 and 1280×800: the stage, right column and Save card fit without horizontal scroll; the stage is above the fold.
 - With the phone (router Wi-Fi) or the clip: boxes on the stage, live inset playing, select a box, save, "Open in map" lands on the drawer, switch back to Live Capture and the video is still running.
