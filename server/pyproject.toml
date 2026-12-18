@@ -16,5 +16,6 @@ dependencies = [
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]
 addopts = "-q -m 'not model'"
 markers = ["model: runs the real vision model (slow, opt-in)"]

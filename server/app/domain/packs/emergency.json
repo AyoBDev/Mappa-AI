@@ -1,0 +1,31 @@
+{
+  "id": "emergency",
+  "name": "Emergency / Situational awareness",
+  "version": "1.0.0",
+  "prompts": [
+    { "phrase": "standing water", "classKey": "standing_water_candidate", "label": "possible standing water" },
+    { "phrase": "fallen tree", "classKey": "fallen_tree_candidate", "label": "possible fallen tree" },
+    { "phrase": "smoke", "classKey": "smoke_candidate", "label": "possible smoke" },
+    { "phrase": "blocked road", "classKey": "blocked_road_candidate", "label": "possible blocked road" },
+    { "phrase": "debris", "classKey": "debris_candidate", "label": "possible debris" },
+    { "phrase": "damaged road", "classKey": "road_surface_damage_candidate", "label": "possible road damage" }
+  ],
+  "relevance": {
+    "standing_water_candidate": "A situational-awareness note for a human operator to verify. Not an incident.",
+    "blocked_road_candidate": "A situational-awareness note for a human operator to verify. Not a road closure.",
+    "default": "A visual candidate that a human operator may want to verify against other sources."
+  },
+  "workflowItem": "Situational-awareness candidate",
+  "workflowActions": ["Flag for operator verification", "Request more information"],
+  "requiredInputs": [
+    "Verified incident feeds",
+    "Authoritative road data",
+    "Human dispatch oversight"
+  ],
+  "canConclude": ["A visual candidate was seen at this time and place"],
+  "cannotConclude": [
+    "Declaring an incident",
+    "Dispatching responders",
+    "Route safety"
+  ]
+}

@@ -1,0 +1,71 @@
+[
+  {
+    "observation": { "id": "C-001", "classKey": "road_surface_damage_candidate", "label": "possible pothole" },
+    "domain": "government",
+    "expected": {
+      "relevance": "Possible input to a road inspection queue.",
+      "workflowItem": "Infrastructure inspection candidate",
+      "workflowActions": ["Add to inspection queue", "Request site visit"]
+    }
+  },
+  {
+    "observation": { "id": "C-002", "classKey": "streetlight_candidate", "label": "streetlight candidate" },
+    "domain": "government",
+    "expected": {
+      "relevance": "May be useful for a streetlight asset inventory check.",
+      "workflowItem": "Infrastructure inspection candidate"
+    }
+  },
+  {
+    "observation": { "id": "C-003", "classKey": "something_unlisted_candidate", "label": "unlisted thing" },
+    "domain": "government",
+    "expected": {
+      "relevance": "May be useful as a public-asset inventory or inspection candidate."
+    }
+  },
+  {
+    "observation": { "id": "C-004", "classKey": "standing_water_candidate", "label": "possible standing water" },
+    "domain": "insurance",
+    "expected": {
+      "relevance": "Visual context near a property that a surveyor may want to check. Not a flood assessment.",
+      "workflowItem": "Property visual context candidate"
+    }
+  },
+  {
+    "observation": { "id": "C-005", "classKey": "road_surface_damage_candidate", "label": "possible pothole" },
+    "domain": "insurance",
+    "expected": {
+      "relevance": "May be useful as visual context for a property file, once checked by a person."
+    }
+  },
+  {
+    "observation": { "id": "C-006", "classKey": "utility_cabinet_candidate", "label": "utility cabinet candidate" },
+    "domain": "telecom",
+    "expected": {
+      "relevance": "Possible visual input to a cabinet location check. Says nothing about network performance.",
+      "workflowItem": "Field asset visual candidate"
+    }
+  },
+  {
+    "observation": { "id": "C-007", "classKey": "standing_water_candidate", "label": "possible standing water" },
+    "domain": "telecom",
+    "expected": {
+      "relevance": "May be useful as a visual field-asset candidate for a site survey."
+    }
+  },
+  {
+    "observation": { "id": "C-008", "classKey": "standing_water_candidate", "label": "possible standing water" },
+    "domain": "emergency",
+    "expected": {
+      "relevance": "A situational-awareness note for a human operator to verify. Not an incident.",
+      "workflowItem": "Situational-awareness candidate"
+    }
+  },
+  {
+    "observation": { "id": "C-009", "classKey": "streetlight_candidate", "label": "streetlight candidate" },
+    "domain": "emergency",
+    "expected": {
+      "relevance": "A visual candidate that a human operator may want to verify against other sources."
+    }
+  }
+]

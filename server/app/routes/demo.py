@@ -1,0 +1,45 @@
+"""POST /api/demo/reset (reviewer only)."""
+
+from __future__ import annotations
+
+import sqlite3
+from datetime import datetime
+
+from fastapi import APIRouter, Depends, HTTPException
+
+from app.config import Settings
+from app.demo_reset import CONFIRMATION_PHRASE, reset_demo
+from app.deps import get_db, get_now, get_settings
+from app.schemas import CamelModel
+from app.security import require_reviewer
+
+router = APIRouter(prefix="/api/demo", dependencies=[Depends(require_reviewer)])
+
+
+class DemoResetRequest(CamelModel):
+    confirm: str | None = None
+    include_live_captures: bool = False
+
+
+class DemoResetResponse(CamelModel):
+    reset: bool
+    include_live_captures: bool
+
+
+@router.post("/reset", response_model=DemoResetResponse, response_model_by_alias=True)
+def post_reset(
+    body: DemoResetRequest | None = None,
+    db: sqlite3.Connection = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+    now: datetime = Depends(get_now),
+) -> DemoResetResponse:
+    if body is None or body.confirm != CONFIRMATION_PHRASE:
+        raise HTTPException(
+            400,
+            detail={
+                "code": "confirmation_required",
+                "message": f'Send {{"confirm": "{CONFIRMATION_PHRASE}"}} to reset the demo.',
+            },
+        )
+    reset_demo(db, settings.evidence_dir, now, include_live_captures=body.include_live_captures)
+    return DemoResetResponse(reset=True, include_live_captures=body.include_live_captures)

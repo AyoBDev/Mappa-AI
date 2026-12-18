@@ -25,3 +25,19 @@ One entry per decision: date, block, what, why.
 8. **Spike code is throwaway.** `spikes/` (`webrtc.html`, `webrtc.js`, `spike_signal.py`, `vite.spike.config.ts`), `server/scripts/benchmark_model.py` and `scripts/make_cert.sh`. Nothing in `src/` or `server/app/` imports them (checked with grep). The signalling file is `spike_signal.py` because `signal.py` shadowed the stdlib `signal` module and broke `import websockets`. The spike Vite config uses `configFile: false` and `optimizeDeps.noDiscovery` so it does not scan the app. `scripts/make_cert.sh` is kept for Block D.
 9. **Cert trust.** The mkcert root CA `rootCA.pem` was copied to `/tmp` as a `.crt` and served once over plain HTTP on the LAN so the phone could download it. The server was then stopped. `rootCA-key.pem` was never served.
 
+
+## 18 Dec 2026, Block B
+
+1. **Label mapping lives in `server/app/vision/labels.py`.** Order: blank spans are dropped; exact case-insensitive match; else the prompt sharing the most whole words, with "phrase contains the span" (span of 3+ characters) as the tiebreak score; ties go to the first prompt in pack order; no match gives `classKey: unmapped` with the raw span as the label. The 3-character floor stops a span like `a` matching everything.
+2. **Known weakness, left as specified.** The span `road` maps to `possible road crack` in the government pack, and real photos often return a near full-frame `road` box. Flagged for Block E instead of hidden here.
+3. **Boxes are clamped, not rejected.** Model boxes are clipped to the 0..1 frame by corner, so `BBox` validation never fails on a box a few pixels past the edge.
+4. **Vision route statuses.** Model loading gives 503 `model_loading` (nothing stored). `not_configured` and `error` adapters give 200 with that status and no boxes, and store one inference row. An exception during inference gives 200 `status: error` and the server stays up. A busy lock gives 429 `busy` and stores nothing.
+5. **No frame is stored by the vision route.** Only the inference row, the detection rows and the raw detections (phrase, score, box) in `raw_response`. The frame is resized so its long side is at most 800 px and is never upscaled.
+6. **Reviewer guard scope.** Every route except `/api/health` and `/api/domain-packs*` requires a loopback original client. Health and packs are open so the phone page can check the server. `certCoversLanIp` reads the certificate's alternative names with `openssl x509 -text`, so no new Python dependency was added.
+7. **One error shape.** All errors, including FastAPI validation errors (422 `validation_error`) and unexpected errors (500 `internal_error`), return `{error:{code,message,requestId}}`.
+8. **Correct action.** `correct` sets `label` to the pack label for that class key (first pack that has it), else the key written as words. `original_class_key` is never written after creation.
+9. **Ask Mappa matching.** Whole words only, so `surfing` does not match `rf`. Intent order is signal, insurer, needs_review, by_category, session_summary, so a question that mentions both signal and insurance gets the safe "No." answer. Session summary without a session counts live records only and reports the synthetic count separately.
+10. **Seed and demo reset.** Seed is idempotent and runs at startup (`seed_on_startup`). Reset deletes synthetic observations with their review rows, evidence rows and files, deletes `is_demo` sessions, ends other open sessions, then re-seeds. With `includeLiveCaptures` it also deletes live observations and all session data. A missing or wrong `confirm` gives 400 `confirmation_required`.
+11. **Offline model loading.** The caller sets `HF_HUB_OFFLINE=1`; the real-model test and the manual curl ran with it set. `pythonpath = ["."]` was added to the pytest config so tests can import `app`.
+12. **Explicit threshold arguments.** Grounding DINO is called with `threshold=` and `text_threshold=` and reads `text_labels`, as Block A found.
+

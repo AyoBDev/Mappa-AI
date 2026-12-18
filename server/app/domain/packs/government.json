@@ -1,0 +1,25 @@
+{
+  "id": "government",
+  "name": "Government / Infrastructure",
+  "version": "1.0.0",
+  "prompts": [
+    { "phrase": "pothole", "classKey": "road_surface_damage_candidate", "label": "possible pothole" },
+    { "phrase": "cracked road", "classKey": "road_surface_damage_candidate", "label": "possible road crack" },
+    { "phrase": "standing water", "classKey": "standing_water_candidate", "label": "possible standing water" },
+    { "phrase": "drainage channel", "classKey": "drainage_candidate", "label": "drainage channel candidate" },
+    { "phrase": "street light", "classKey": "streetlight_candidate", "label": "streetlight candidate" },
+    { "phrase": "traffic sign", "classKey": "traffic_sign_candidate", "label": "traffic sign candidate" }
+  ],
+  "relevance": {
+    "road_surface_damage_candidate": "Possible input to a road inspection queue.",
+    "drainage_candidate": "Possible input to a drainage maintenance inspection list.",
+    "standing_water_candidate": "Possible input to a drainage or road inspection follow-up.",
+    "streetlight_candidate": "May be useful for a streetlight asset inventory check.",
+    "default": "May be useful as a public-asset inventory or inspection candidate."
+  },
+  "workflowItem": "Infrastructure inspection candidate",
+  "workflowActions": ["Add to inspection queue", "Request site visit"],
+  "requiredInputs": ["Engineering inspection", "Asset register match", "Repeat observation over time"],
+  "canConclude": ["A visual candidate was seen at this time and place"],
+  "cannotConclude": ["Severity or engineering condition", "Whether repair is needed or done"]
+}

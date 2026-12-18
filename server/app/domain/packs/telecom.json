@@ -1,0 +1,32 @@
+{
+  "id": "telecom",
+  "name": "Telecom / Field assets",
+  "version": "1.0.0",
+  "prompts": [
+    { "phrase": "utility pole", "classKey": "utility_pole_candidate", "label": "utility pole candidate" },
+    { "phrase": "telecommunications cabinet", "classKey": "utility_cabinet_candidate", "label": "utility cabinet candidate" },
+    { "phrase": "antenna", "classKey": "antenna_candidate", "label": "antenna candidate" },
+    { "phrase": "overhead cable", "classKey": "overhead_cable_candidate", "label": "overhead cable candidate" },
+    { "phrase": "street light", "classKey": "streetlight_candidate", "label": "streetlight candidate" },
+    { "phrase": "building", "classKey": "building_candidate", "label": "building candidate" }
+  ],
+  "relevance": {
+    "utility_pole_candidate": "Possible visual input to a field-asset survey. Says nothing about network performance.",
+    "utility_cabinet_candidate": "Possible visual input to a cabinet location check. Says nothing about network performance.",
+    "default": "May be useful as a visual field-asset candidate for a site survey."
+  },
+  "workflowItem": "Field asset visual candidate",
+  "workflowActions": ["Add to site survey list", "Request field check"],
+  "requiredInputs": [
+    "RF or network telemetry from the operator or a measurement device",
+    "Asset register match",
+    "Field engineer inspection"
+  ],
+  "canConclude": ["A visual candidate was seen at this time and place"],
+  "cannotConclude": [
+    "Signal strength",
+    "Coverage",
+    "Latency",
+    "Dropped calls"
+  ]
+}

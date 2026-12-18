@@ -12,7 +12,7 @@ The agent updates this file at the end of every block. Keep it short: it is read
 |---|---|---|---|---|
 | 0 Downloads | done with gaps | 2026-12-18 | 2 smoke tests (1 pytest, 1 vitest) / 2 passing | All exit checks pass. Gap: founder media (`public/demo/photos/`, `public/demo/clip.mp4`) not supplied yet. |
 | A Spikes | done with gaps | 2026-12-18 | exempt (spike) | A1 and A2 both ran. Gaps: benchmark used fallback photos; A2 was on a router, not the demo hotspot; no latency estimate given. |
-| B Backend | not started | |  | |
+| B Backend | done with gaps | 2026-12-18 | 188 for the block + 1 opt-in model test / 189 passing (default run), 1 passing (`-m model`) | All three exit checks pass. Gaps: real-model and curl checks used fallback photos from ~/Downloads, not Ilorin scenes; `.env.example` not created (not in this block). |
 | C Command UI | not started | |  | |
 | D Pairing + video | not started | |  | |
 | E Live AI | not started | |  | |
@@ -24,7 +24,7 @@ The agent updates this file at the end of every block. Keep it short: it is read
 Statuses: `not started` · `in progress` · `done` · `done with gaps` (list them) · `skipped` (say why).
 
 ## Next
-Block B (`docs/build/blocks/B-backend.md`). Block A is done with gaps (see Status).
+Block C (`docs/build/blocks/C-command-ui.md`). Blocks A and B are done with gaps (see Status).
 
 ## Key decisions (one line each; details in DECISIONS.md)
 - Model: **`IDEA-Research/grounding-dino-tiny` on mps** (OWL-ViT not needed)
@@ -33,7 +33,9 @@ Block B (`docs/build/blocks/B-backend.md`). Block A is done with gaps (see Statu
 - Transport: **WebRTC** (local, `iceServers: []`); frame relay stays the fallback
 - Phone / browser / hotspot tested: Samsung Galaxy S20 FE 5G, Android 13, Chrome, on a **router** (192.168.0.x), NOT the demo hotspot. Re-test on the real hotspot in Block H.
 - `transformers` version: **5.27.1** (pinned), `torch` **2.16.0** (pinned), MPS available. Post-process box threshold argument is **`threshold`** (not `box_threshold`); `text_threshold` is unchanged.
-- Grounding DINO returns matched text spans (`road`, `water`, sometimes empty), not prompt phrases. Block E must map spans to class keys and drop empty labels.
+- Grounding DINO returns matched text spans (`road`, `water`, sometimes empty), not prompt phrases. Span mapping is done in Block B (`server/app/vision/labels.py`): exact match, then most shared words / contains, ties to the first prompt in pack order, blank dropped, else `unmapped`.
+- Reviewer routes (all except `/api/health` and `/api/domain-packs*`) return 403 unless the right-most `X-Forwarded-For` (else the socket peer) is loopback. Hackathon-grade, not real auth; say so in the README (Block I).
+- `create_app(settings, clock=None, vision_adapter=None)`; `Settings.seed_on_startup` (default True) is False in tests. Uvicorn entry is `app.main:app` (built lazily via module `__getattr__`).
 
 ## Founder tasks outstanding
 - [x] Get the laptop online and run Block 0 (done 18 Dec; the connection is slow, about 1 MB/s).
@@ -59,14 +61,20 @@ Block B (`docs/build/blocks/B-backend.md`). Block A is done with gaps (see Statu
 - `DECISIONS.md`, `THIRD_PARTY_NOTICES.md` – created in this block
 - Block A: `server/scripts/benchmark_model.py` (throwaway benchmark; `--model`, `--devices`, `--photos-dir`, `--box-threshold`), `scripts/make_cert.sh` (mkcert for localhost and the LAN IP, writes `certs/`; kept for Block D), `spikes/webrtc.html`, `spikes/webrtc.js`, `spikes/spike_signal.py` (WebSocket relay), `spikes/vite.spike.config.ts` (HTTPS Vite on 0.0.0.0:5173). Run the spike with `server/.venv/bin/python spikes/spike_signal.py` and `npx vite --config spikes/vite.spike.config.ts`.
 
+- Block B (all under `server/`): `app/{config,db,schemas,security,seed,deps,main,network,evidence_files,demo_reset,review,observation_store}.py`; `app/domain/{views.py,packs/*.json}`; `app/vision/{adapter,grounding_dino,owlvit,unavailable,loading,labels,service}.py`; `app/ask/{intents,answers,common}.py`; `app/routes/{vision,observations,domain_packs,ask,demo,evidence,health}.py`; `tests/{conftest,fakes,helpers}.py` and 18 `test_*.py` files; `shared/{ask_cases,domain_view_cases}.json`. `pyproject.toml` gained `pythonpath = ["."]` for pytest.
+
 ## Problems and workarounds
 - Earlier session committed most of Block 0 (611215c) without updating PROGRESS.md, DECISIONS.md or THIRD_PARTY_NOTICES.md. This session re-ran every exit check instead of trusting the commit message.
 - The OWL-ViT weights were missing from the cache: the first download left a config-only snapshot, so the offline check failed with "does not appear to have a file named pytorch_model.bin or model.safetensors". The download stalled at 0 bytes with the default Xet backend. Fix: delete `*.incomplete` blobs and re-run `download_model.py` with `HF_HUB_DISABLE_XET=1`, one process at a time. Parallel runs corrupt the partial blob.
 - Grounding DINO tiny was already fully cached and loads offline.
 
 ## Notes for later blocks
-- Block B/E: use `threshold=` (not `box_threshold=`) and `text_threshold=` in `post_process_grounded_object_detection`. Read `text_labels`, not `labels`.
-- Block E: map Grounding DINO text spans (`road`, `water`, empty) to class keys; drop empty labels; re-check thresholds on the real demo photos (A1 used fallback photos from ~/Downloads).
+- Block E (important): on real photos Grounding DINO often returns the span `road` with a near full-frame box (width about 0.99, score 0.36 to 0.64). Under the mapping rules it becomes `possible road crack` (the only government prompt containing "road"), which overstates what the model saw. Decide in Block E whether to hide, relabel or down-weight whole-frame `road` boxes. Not changed in B because the rules say to map by containment.
+- Block E: `POST /api/vision/infer-frame` returns 503 `model_loading` while loading, 429 `busy` when a frame is in flight (treat as a skipped tick), 404 unknown pack, 400 `invalid_image`. A model failure is a normal 200 with `status: error` and no boxes. Re-check thresholds on the real demo photos (A1 and B used fallback photos from ~/Downloads).
+- Block F: create-from-capture (`POST /api/observations`) is not built. Reuse `evidence_files.safe_evidence_path`; `demo_reset.py` already deletes evidence rows and files.
+- Block D: the `capture_sessions` table exists and demo reset ends or deletes sessions, but no session or pairing routes exist yet. Use `security.hash_secret / new_token / new_pairing_code`.
+- Block C: API shapes are in `server/app/schemas.py`. Lists are plain JSON arrays. Observations carry `evidenceUrl` like `/api/evidence/<id>`.
+- Block I: README must say the reviewer guard is not real auth. `.env.example` (CORE section 9) is not created yet.
 - Block D: do not name any Python file `signal.py` (it shadows the stdlib). The spike signalling relay is a reference only; rebuild it test-first.
 - Block H: repeat A2 on the real hotspot (client isolation, new LAN IP, new cert). Get a latency measure (film phone clock and laptop together).
 - Block C: the map style must use `glyphs: "/maps/fonts/{fontstack}/{range}.pbf"` and `sprite: "/maps/sprites/v4/light"`. Only Noto Sans Regular, Medium and Italic are on disk.
@@ -74,5 +82,6 @@ Block B (`docs/build/blocks/B-backend.md`). Block A is done with gaps (see Statu
 - Block I: re-check licences of all dependencies (only models, fonts, sprites and map data are listed in `THIRD_PARTY_NOTICES.md` so far).
 
 ## Session log
+- 2026-12-18, Block B: done with gaps. Tests written: 188 for the block in 18 files, covering every item on the Tests first list plus label mapping, pack and evidence routes, observation list/detail and the network helper; plus `test_model_real.py` (opt-in). First red runs: `test_db.py` failed `No module named 'app'`, then `'app.db'` (module missing); `test_domain_views.py` 15 failed / 1 passed (404, route missing); vision and label tests 38 failed / 2 passed (404); review and observation tests 17 failed / 6 passed (404); ask tests 44 failed / 1 passed (404); reset, health, packs and evidence 21 failed / 6 passed (404). Final: `uv run pytest` 189 passed, 1 deselected; `HF_HUB_OFFLINE=1 uv run pytest -m model` 1 passed (6.5 s). Manual curl on 3 fallback photos against the real server: `status completed`, `mps`, 784 to 1569 ms, model name and version returned, boxes within 0..1. Honest TDD notes: `schemas.py`, `config.py`, `main.py`, `deps.py` and the pack JSON were written as scaffolding right after the first red of the test that needed them; several first reds were import errors for a missing module; `conftest.py` was rewritten once because the first version imported `app.main` at module top.
 - 2026-12-18, Block A: done with gaps. A1: grounding-dino-tiny, mps median 1145 ms / p90 1369 ms, cpu 2216 / 2990 ms; thresholds 0.30 / 0.25 kept; `threshold` is the box argument name in transformers 5.27.1. A2: WebRTC video arrived from a Galaxy S20 FE (Android 13, Chrome) on a router Wi-Fi with a trusted mkcert cert (rtt 24 ms, 17 fps, 480x640). Gaps: fallback photos, router instead of hotspot, no latency estimate. No tests (exempt).
 - 2026-12-18, Block 0: done with gaps. Exit checks all pass: MPS available (`True`), `HF_HUB_OFFLINE=1` run of `download_model.py` succeeds for both models, `ilorin.pmtiles` (7.2 MB) plus fonts and sprites present, `npm run typecheck` passes, `uv run pytest` 1 passed, `npm test` 1 passed. Tests: 2 harness smoke tests written (exempt from red/green per CORE §1), 2 passing. Gap: founder media missing. A previous session had committed most of the block (611215c) but the OWL-ViT weights were missing from the cache; this session downloaded them and wrote the notices and decisions files.
