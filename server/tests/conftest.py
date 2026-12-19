@@ -36,8 +36,13 @@ def evidence_dir(tmp_path: Path) -> Path:
 
 @pytest.fixture
 def settings(tmp_path: Path) -> Settings:
-    """Settings pointing at a temp data dir, with startup seeding off."""
-    return dataclasses.replace(Settings(), data_dir=tmp_path / "data", seed_on_startup=False)
+    """Settings pointing at a temp data dir and an empty photos folder, with startup seeding off.
+
+    The real public/demo/photos may hold analysed demo photos; tests must not depend on them.
+    """
+    return dataclasses.replace(
+        Settings(), data_dir=tmp_path / "data", demo_photos_dir=tmp_path / "no-photos", seed_on_startup=False
+    )
 
 
 @pytest.fixture

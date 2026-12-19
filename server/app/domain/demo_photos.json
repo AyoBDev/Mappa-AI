@@ -1,0 +1,15 @@
+{
+  "about": "Which demo photo becomes which synthetic record. The photos are web images kept out of git in public/demo/photos; the boxes come from scripts/analyse_demo_photos.py. Offsets are synthetic, around a generic point near central Ilorin.",
+  "photos": [
+    { "id": "D-101", "file": "images.jpeg", "packId": "government", "classKey": "standing_water_candidate", "reviewState": "confirmed", "latitudeOffset": 0.0009, "longitudeOffset": 0.0006 },
+    { "id": "D-102", "file": "images 6.jpg", "packId": "insurance", "classKey": "standing_water_candidate", "reviewState": "needs_review", "latitudeOffset": 0.0021, "longitudeOffset": -0.0012, "extraPrivacyBlur": [[0.73, 0.29, 0.86, 0.57]] },
+    { "id": "D-103", "file": "D-002-streetlight.jpg", "packId": "government", "classKey": "streetlight_candidate", "reviewState": "needs_review", "latitudeOffset": -0.0006, "longitudeOffset": 0.0013, "extraPrivacyBlur": [[0.7, 0.58, 0.85, 0.73]] },
+    { "id": "D-104", "file": "D-008-street-scene.jpg", "packId": "government", "classKey": "streetlight_candidate", "reviewState": "confirmed", "latitudeOffset": -0.0017, "longitudeOffset": 0.0002 },
+    { "id": "D-105", "file": "images 1.jpeg", "packId": "government", "classKey": "streetlight_candidate", "reviewState": "needs_review", "latitudeOffset": 0.0014, "longitudeOffset": 0.0019, "extraPrivacyBlur": [[0.0, 0.59, 0.09, 0.69]] },
+    { "id": "D-106", "file": "images 3.jpeg", "packId": "telecom", "classKey": "streetlight_candidate", "reviewState": "needs_review", "latitudeOffset": -0.0011, "longitudeOffset": -0.0016 },
+    { "id": "D-107", "file": "D-007-pole.jpg", "packId": "telecom", "classKey": "utility_pole_candidate", "reviewState": "confirmed", "latitudeOffset": 0.0003, "longitudeOffset": -0.0021 },
+    { "id": "D-108", "file": "images 7.jpeg", "packId": "telecom", "classKey": "utility_pole_candidate", "reviewState": "needs_review", "latitudeOffset": -0.0022, "longitudeOffset": -0.0005 },
+    { "id": "D-109", "file": "images 2.jpeg", "packId": "telecom", "classKey": "overhead_cable_candidate", "reviewState": "needs_review", "latitudeOffset": 0.0026, "longitudeOffset": 0.0008 },
+    { "id": "D-110", "file": "images 8.jpeg", "packId": "insurance", "classKey": "roof_candidate", "reviewState": "needs_review", "latitudeOffset": -0.0003, "longitudeOffset": 0.0024, "extraPrivacyBlur": [[0.0, 0.55, 0.24, 0.75]] }
+  ]
+}

@@ -27,7 +27,7 @@ Hours 15–16.5. Mostly founder work; the agent fixes only what breaks and write
 
 **Rehearse at home like the venue.** Unplugging the router's WAN cable is the real test, not just turning the laptop's Wi-Fi off: only the cable proves nothing in the app was quietly using the internet.
 
-**Scene.** Indoors, point the live phone at printed A4/A3 photos of real Ilorin scenes taken safely by the founder. Say so out loud: "This is a photo I took on <street>; the AI is analysing the live camera feed of it.". GPS indoors with no internet is slow or absent; use the manual location fields, which are labelled `MANUAL LOCATION`.
+**Scene.** Indoors, point the live phone at printed A4/A3 copies of the demo photos (web images, founder decision 19 Dec 2026). Say so out loud: "This is a web photo of a Nigerian street; the AI is analysing the live camera feed of it.". GPS indoors with no internet is slow or absent; use the manual location fields, which are labelled `MANUAL LOCATION`.
 
 ## H2. Demo script (about 4 minutes)
 
@@ -65,8 +65,8 @@ Manual checks: camera denied shows instructions; GPS denied still streams; untru
 - Narration or captions: what is live (phone video, AI on the laptop, capture, review) and what is synthetic (seed records). If the clip was the source, say so.
 - 3–5 minutes. Show the AI timing line on screen at least once.
 - Before keeping it: no faces, number plates, house numbers, notifications or personal tabs visible. Re-record or blur.
-- **Only photos the founder owns may appear.** The files in `public/demo/photos/` are web images used for local testing. Before recording, that folder holds only the founder's own photos, or the `D-00x` seed photos are removed so the seed records show their placeholders. Then press Reset demo data on `/demo` (tick "Also delete my live captures").
-- The seed photo blur only covers fixed areas of one photo (`PRIVACY_BLUR_REGIONS` in `server/app/seed.py`), so no seed photo added may show people or number plates.
+- **The demo photos are web images** (founder decision, 19 Dec 2026). Say so on the recording. Never show the four set aside in `public/demo/photos/not-for-demo/` (stock watermarks, a third party's credit, a child). Press Reset demo data on `/demo` before recording (tick "Also delete my live captures").
+- The demo records' evidence blurs every person box and the lower part of every vehicle box the model found, plus hand-placed regions in `server/app/domain/demo_photos.json` for people and plates it missed. A photo that changes after analysis is never used. Look at each record's evidence before recording.
 - `public/demo/clip.mp4` does not exist yet. Recording the founder's own clip is a founder task before session 2, and the clip backup only works once it exists.
 
 ## H5. Session export (agent, test-first; written in session 1, run in session 2)

@@ -35,7 +35,8 @@ Node.js with npm, [uv](https://docs.astral.sh/uv/) (Python 3.12), [mkcert](https
 4. Run `mkcert -install`, then trust the mkcert root CA on the capture phone so the camera opens over HTTPS:
    - iPhone: AirDrop `$(mkcert -CAROOT)/rootCA.pem`, install the profile, then Settings, General, About, Certificate Trust Settings, switch it on.
    - Android: Settings, Security, Encryption and credentials, Install a certificate, CA certificate.
-5. Optional: put your own clip at `public/demo/clip.mp4` and your own photos in `public/demo/photos/`. Neither is committed.
+5. Optional: put your own clip at `public/demo/clip.mp4`. Not committed.
+6. Demo photos: the records D-101 to D-110 are built from web photos in `public/demo/photos/` (founder decision, 19 Dec 2026; not committed). Each box is the real model's output on that photo, the location is synthetic, and every record is marked DEMO / SYNTHETIC. Run `cd server && HF_HUB_OFFLINE=1 uv run python -m scripts.analyse_demo_photos` after changing a photo or `server/app/domain/demo_photos.json`, then press Reset demo on `/demo`.
 
 ### Start it
 
@@ -66,7 +67,7 @@ The 4-minute demo script and the backups (the labelled prerecorded clip; `AI VIS
 
 - Record the screen with Cmd+Shift+5 (Record Entire Screen), 3 to 5 minutes, the best full run. Add 5 seconds of the phone in hand, filmed with another phone. Show the AI timing line on screen at least once.
 - Say what is live (phone video, AI on the laptop, capture, review) and what is synthetic (the seed records). If the clip was the source, say so.
-- **Only photos you own may appear.** The files in `public/demo/photos/` are web images used for local testing. Before recording, that folder must hold only your own photos, or the `D-00x` seed photos must be removed so the seed records show their placeholders. Then press **Reset demo data** on `/demo` (tick "Also delete my live captures").
+- **The demo photos are web images, not yours.** Say so on the recording ("these are web photos; the boxes are the model's real output on them; the locations are synthetic"). They are copyrighted by their owners: the four with watermarks or a third party's credit are set aside in `public/demo/photos/not-for-demo/` and must never appear. Before a public showcase, decide whether to publish their evidence images at all. Press **Reset demo data** on `/demo` before recording (tick "Also delete my live captures").
 - The seed photo blur only covers fixed areas of one photo (`PRIVACY_BLUR_REGIONS` in `server/app/seed.py`), so no seed photo you add may show people or number plates.
 - `public/demo/clip.mp4` does not exist yet. Recording your own clip is a task for you before the rehearsal, and the clip backup only works once it exists.
 - Before keeping the recording: no faces, number plates, house numbers, notifications or personal tabs visible. Re-record or blur.

@@ -1,8 +1,10 @@
-"""Synthetic demo observations (D-001..D-005).
+"""Synthetic demo observations.
 
+When the photos folder holds analysed demo photos, the records are built from them
+(`app.demo_photos`). Otherwise the five placeholder records D-001..D-005 are used.
 Everything created here is marked is_synthetic=1 and source_type=synthetic_demo.
 The coordinates are a generic point near central Ilorin, not a real location of any
-asset. Evidence images are flat navy placeholders, never real-looking photos.
+asset. Placeholder evidence images are flat navy cards, never real-looking photos.
 """
 
 from __future__ import annotations
@@ -15,9 +17,18 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw
 
-SYNTHETIC_SOURCE_TYPE = "synthetic_demo"
+from app import demo_photos
+from app.synthetic import (
+    GENERIC_LATITUDE,
+    GENERIC_LONGITUDE,
+    SEED_LOCATION_SOURCE,
+    SEED_REVIEWER,
+    SYNTHETIC_REVIEW_NOTE,
+    SYNTHETIC_SOURCE_TYPE,
+)
+
 SYNTHETIC_NOTE = "DEMO / SYNTHETIC record. Coordinates are synthetic, not a real asset location."
 PLACEHOLDER_TEXT = "DEMO / SYNTHETIC"
 PLACEHOLDER_SIZE = (640, 360)
@@ -25,19 +36,6 @@ PLACEHOLDER_BACKGROUND = (11, 31, 58)
 PLACEHOLDER_FOREGROUND = (255, 255, 255)
 PLACEHOLDER_TEXT_POSITION = (24, 24)
 PLACEHOLDER_JPEG_QUALITY = 85
-GENERIC_LATITUDE = 8.4966
-GENERIC_LONGITUDE = 4.5421
-SEED_LOCATION_SOURCE = "manual"
-SEED_REVIEWER = "demo-reviewer"
-PHOTO_SUFFIXES = (".jpg", ".jpeg")
-PHOTO_MAX_SIDE_PX = 1280
-PHOTO_JPEG_QUALITY = 88
-PRIVACY_BLUR_RADIUS_PX = 14
-# Parts of a seed photo that show people or number plates, as (left, top, right, bottom) fractions of
-# the frame. Blurred before the photo is stored, so no recognisable face leaves the photos folder.
-PRIVACY_BLUR_REGIONS: dict[str, list[tuple[float, float, float, float]]] = {
-    "D-003": [(0.44, 0.22, 0.64, 0.46), (0.0, 0.25, 0.13, 0.55), (0.86, 0.2, 1.0, 0.48), (0.19, 0.37, 0.28, 0.46)],
-}
 
 
 @dataclass(frozen=True)
@@ -68,47 +66,28 @@ def render_placeholder_jpeg(record_id: str) -> bytes:
     return buffer.getvalue()
 
 
-def find_seed_photo(photos_dir: Path | None, record_id: str) -> Path | None:
-    """The photo named `<record id>-<anything>.jpg` or `.jpeg` in the photos folder, if there is one."""
-    if photos_dir is None or not photos_dir.is_dir():
-        return None
-    matches = sorted(path for path in photos_dir.glob(f"{record_id}-*") if path.suffix.lower() in PHOTO_SUFFIXES)
-    return matches[0] if matches else None
-
-
-def render_photo_jpeg(photo: Path, record_id: str) -> tuple[bytes, tuple[int, int]]:
-    """The photo shrunk to a sensible size, with people and plates blurred, as JPEG bytes and its size."""
-    with Image.open(photo) as opened:
-        image = opened.convert("RGB")
-    image.thumbnail((PHOTO_MAX_SIDE_PX, PHOTO_MAX_SIDE_PX))
-    width, height = image.size
-    for left, top, right, bottom in PRIVACY_BLUR_REGIONS.get(record_id, []):
-        box = (int(left * width), int(top * height), int(right * width), int(bottom * height))
-        image.paste(image.crop(box).filter(ImageFilter.GaussianBlur(PRIVACY_BLUR_RADIUS_PX)), box)
-    buffer = io.BytesIO()
-    image.save(buffer, format="JPEG", quality=PHOTO_JPEG_QUALITY)
-    return buffer.getvalue(), (width, height)
-
-
 def seed_demo_data(connection: sqlite3.Connection, evidence_dir: Path, now: datetime, photos_dir: Path | None = None) -> None:
-    """Insert the synthetic records that are not already present. A photo in `photos_dir` replaces the placeholder."""
+    """Insert the synthetic records that are not already present.
+
+    Photo records from `photos_dir` replace the placeholders; the placeholders are used only
+    when not one photo record can be built.
+    """
     evidence_dir.mkdir(parents=True, exist_ok=True)
+    if demo_photos.seed_photo_records(connection, evidence_dir, now, photos_dir, demo_photos.load_manifest()):
+        return
     timestamp = now.isoformat()
     for record in SEED_RECORDS:
         exists = connection.execute("SELECT 1 FROM observations WHERE id = ?", (record.id,)).fetchone()
         if exists:
             continue
-        _insert_record(connection, evidence_dir, record, timestamp, find_seed_photo(photos_dir, record.id))
+        _insert_record(connection, evidence_dir, record, timestamp)
     connection.commit()
 
 
 def _insert_record(
-    connection: sqlite3.Connection, evidence_dir: Path, record: SeedRecord, timestamp: str, photo: Path | None
+    connection: sqlite3.Connection, evidence_dir: Path, record: SeedRecord, timestamp: str
 ) -> None:
-    if photo is None:
-        jpeg, size = render_placeholder_jpeg(record.id), PLACEHOLDER_SIZE
-    else:
-        jpeg, size = render_photo_jpeg(photo, record.id)
+    jpeg, size = render_placeholder_jpeg(record.id), PLACEHOLDER_SIZE
     storage_path = f"{record.id}.jpg"
     (evidence_dir / storage_path).write_bytes(jpeg)
     evidence_id = f"E-{record.id}"
@@ -155,7 +134,7 @@ def _insert_record(
                 record.id,
                 record.class_key,
                 record.class_key,
-                "Synthetic demo review.",
+                SYNTHETIC_REVIEW_NOTE,
                 SEED_REVIEWER,
                 timestamp,
             ),
