@@ -4,18 +4,20 @@ Things automated tests cannot prove (real phone, real camera, real GPS, pixels).
 
 ## Block F: capture (router, Samsung Galaxy S20 FE)
 
-- [ ] **F1 Capture a live detection.** Phone LIVE, a box on the AI view. Click the box, then Capture (AI view or a timeline row), then Save observation. Expect: dialog says "phone GPS", notice "Saved · needs review", the drawer opens on the new observation.
-- [ ] **F2 Map and evidence.** A pin appears at the phone's GPS position. The drawer shows the evidence image, time, location source `gps`, model name and model score.
-- [ ] **F3 Person blur.** Capture a frame with a person in it (a person box, not only a pothole). Open the saved evidence image: the person is blurred, the rest of the picture is sharp. The live AI view is NOT blurred (that is expected).
-- [ ] **F4 No GPS path.** Stop location (or capture before the first GPS fix). Dialog says "No recent GPS". Pick location on map shows `MANUAL LOCATION`; "Save without location" saves with no pin.
-- [ ] **F5 Review and persistence.** Confirm the observation. Refresh the page: it is still there and still Confirmed, with a history row. The four domain lenses show the same observation ID.
-- [ ] **F6 Failure.** Stop the API (not Vite) and try Save: the dialog says "Not saved: ..." and no pin or list row appears.
+All of F1 to F6 run on `/command` (Live Capture). Saving happens in the inline **Save observation** card on the right; there is no Capture dialog any more. After a save, **Open in map** opens the drawer at `/command/map?obs=<id>`.
+
+- [ ] **F1 Capture a live detection.** Phone LIVE, a box on the stage. Click the box (the frame holds; "Resume live analysis" lets go), or press Capture on a timeline row. The Save observation card shows the box as its badge (for example `possible pothole · 0.43`). Press Save observation. Expect: the card says "Saved <id> · Needs review" with an **Open in map** link, and the stage goes back to live. Open in map opens the drawer on the new observation.
+- [ ] **F2 Map and evidence.** A pin appears at the phone's GPS position on the Evidence map. The drawer shows the evidence image, time, Location with source `gps`, Model, and Model score.
+- [ ] **F3 Person blur.** Capture a frame with a person in it (a person box, not only a pothole). Open the saved evidence image in the drawer: the person is blurred, the rest of the picture is sharp. The live stage is NOT blurred (that is expected).
+- [ ] **F4 No GPS path.** Stop location (or capture before the first GPS fix; the GPS pill is not GPS LOCATED and the last fix is over 30 s old). The Save observation card then shows "Manual lat (fallback)" and "Manual lon (fallback)" fields and the line "No recent GPS from the phone. Leave both empty to save without a location." Typing valid coordinates shows `MANUAL LOCATION` and the saved observation carries that tag with a pin; leaving both empty saves with no pin ("No location recorded" in the drawer). A half-filled or out-of-range pair shows an error and does not save.
+- [ ] **F5 Review and persistence.** In the drawer press Confirm. Refresh the page: the observation is still there and still Confirmed, with a history row. The four domain lenses (`/command/lenses`) show the same observation ID.
+- [ ] **F6 Failure.** Stop the API (not Vite) and press Save observation: the card shows "Not saved: ..." and no pin or list row appears.
 
 ## Block G: fallbacks and polish
 
 - [ ] **G1 Clip runs offline.** Put a clip you own at `public/demo/clip.mp4`. Turn Wi-Fi off, open `/command`, press Use prerecorded clip. Expect: `PRERECORDED DEMO CLIP` on the video, the pill says CLIP PLAYING (never LIVE), boxes appear from the real model, a capture saves as a prerecorded-clip observation.
 - [ ] **G2 Pre-flight.** Run `./scripts/dev.sh`, open `/demo`, press Run test inference. Expect every required row PASS, and a large phone URL.
-- [ ] **G3 Live viewer with a phone.** Hold the phone sideways. The video fills the large landscape stage and the AI view beside it. Check at 1280 and 1440 wide.
+- [ ] **G3 Live viewer with a phone.** Hold the phone sideways. The video fills the large landscape stage on Live Capture, with the detection strip under it and the session and Save observation cards in the right column. Check at 1280 and 1440 wide.
 - [ ] **G4 QR from 1 m.** Scan the QR card from about a metre away.
 - [ ] **G5 README.** Follow the README demo-day steps literally on a fresh terminal.
 
@@ -37,7 +39,7 @@ How the 19 Dec browser checks were run: not on the default ports. The founder's 
 - [ ] **Merged spans (step 1a).** Aim at a scene that produces a merged span: the label reads `mixed: ... (unclassified)`, never a damage class.
 - [ ] **E: AI VISION OFFLINE wording.** Kill the API for more than a few seconds and watch the header say AI VISION OFFLINE, then recover.
 - [ ] **Hotspot (Block H).** Repeat the phone checks on the real demo hotspot: client isolation, new LAN IP, new certificate (`scripts/make_cert.sh`), page load and video.
-- [ ] **D: phone stops its camera on Stop session** (unit tested, not seen on the real phone).
+- [ ] **D: phone stops its camera on End session** (the button on the session card; unit tested, not seen on the real phone).
 - [ ] **Real demo photos.** The photos now in `public/demo/photos/` are web images for local testing (thresholds were re-checked on them in Block G, unchanged). Replace them with your own Ilorin photos, put the clip at `public/demo/clip.mp4`, and re-run `cd server && python -m scripts.benchmark_model --with-road-users`.
 
 ## Notes
