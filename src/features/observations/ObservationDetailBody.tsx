@@ -90,6 +90,12 @@ export function ObservationDetailBody({ observationId, domain, extended = false,
         detection={detection.success ? detection.data : null}
       />
 
+      <section className="flex flex-col gap-2">
+        <h3 className="type-card-title">Review</h3>
+        <ReviewButtons observationId={observation.id} prompts={prompts} onReviewed={reviewed} />
+        <ReviewHistory actions={observation.reviewHistory} />
+      </section>
+
       <dl className="grid grid-cols-2 gap-x-4 gap-y-2">
         <Row term="ID">{observation.id}</Row>
         <Row term="Review state">{reviewStateText(observation.reviewState)}</Row>
@@ -117,11 +123,6 @@ export function ObservationDetailBody({ observationId, domain, extended = false,
       </dl>
       {observation.isSynthetic && <Caption>{SYNTHETIC_COORDINATES_NOTE}</Caption>}
 
-      <section className="flex flex-col gap-2">
-        <h3 className="type-card-title">Review</h3>
-        <ReviewButtons observationId={observation.id} prompts={prompts} onReviewed={reviewed} />
-        <ReviewHistory actions={observation.reviewHistory} />
-      </section>
 
       {lensesHref ? (
         <Link to={lensesHref} className="type-body font-bold underline">
