@@ -20,9 +20,26 @@ def test_every_prompt_has_lowercase_match_terms(pack_id: str) -> None:
             assert term.strip() and term == term.lower(), (prompt.phrase, term)
 
 
+EXPECTED_VERSIONS = {"government": "1.2.0", "insurance": "1.2.0", "telecom": "1.3.0", "emergency": "1.2.0"}
+
+
 @pytest.mark.parametrize("pack_id", PACK_IDS)
-def test_pack_version_is_1_2_0(pack_id: str) -> None:
-    assert load_packs()[pack_id].version == "1.2.0"
+def test_pack_version_matches_its_prompt_set(pack_id: str) -> None:
+    assert load_packs()[pack_id].version == EXPECTED_VERSIONS[pack_id]
+
+
+def test_telecom_pack_looks_for_road_excavation_and_ties_it_to_fibre_damage_without_overclaiming() -> None:
+    telecom = load_packs()["telecom"]
+    excavation = next(prompt for prompt in telecom.prompts if prompt.class_key == "road_excavation_candidate")
+    assert excavation.label == "possible road excavation"
+    assert {"excavation", "trench"} <= set(excavation.match_terms)
+    text = telecom.relevance["road_excavation_candidate"]
+    assert "road works" in text and "fibre" in text
+    assert "does not show where any cable runs" in text
+    assert any("before any digging" in action for action in telecom.workflow_actions)
+    cannot = " | ".join(telecom.cannot_conclude).lower()
+    assert "where any cable runs" in cannot
+    assert "whether any cable has been cut" in cannot
 
 
 def test_all_four_packs_load() -> None:

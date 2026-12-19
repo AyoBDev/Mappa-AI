@@ -105,7 +105,7 @@ def test_prompts_sent_to_adapter_come_from_the_requested_pack(
     _, prompts = fake_adapter.calls[0]
     # The pack's own prompts come first; the shared road-user prompts follow (see test_road_users.py).
     assert [p.phrase for p in prompts][:6] == [
-        "utility pole", "telecommunications cabinet", "antenna", "overhead cable", "street light", "building",
+        "utility pole", "telecommunications cabinet", "antenna", "overhead cable", "street light", "road excavation",
     ]
 
 

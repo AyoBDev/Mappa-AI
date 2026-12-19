@@ -117,8 +117,8 @@ class TestCombinedPrompts:
 
 class TestPackVersions:
     @pytest.mark.parametrize("pack_id", PACK_IDS)
-    def test_every_pack_is_version_1_2_0(self, pack_id) -> None:
-        assert load_packs()[pack_id].version == "1.2.0"
+    def test_every_pack_has_its_expected_version(self, pack_id) -> None:
+        assert load_packs()[pack_id].version == ("1.3.0" if pack_id == "telecom" else "1.2.0")
 
     @pytest.mark.parametrize("pack_id", PACK_IDS)
     @pytest.mark.parametrize("class_key", ROAD_USER_CLASS_KEYS)

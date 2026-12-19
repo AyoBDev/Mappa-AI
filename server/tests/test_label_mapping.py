@@ -44,6 +44,12 @@ def test_exact_match_beats_an_earlier_match_term_hit(client, fake_adapter) -> No
     assert detection["classKey"] == "building_entrance_candidate"
 
 
+def test_telecom_excavation_spans_map_to_the_road_excavation_prompt(client, fake_adapter) -> None:
+    for span in ("road excavation", "open trench", "excavation site"):
+        detection = only_detection(client, fake_adapter, span, pack="telecom")
+        assert (detection["classKey"], detection["label"]) == ("road_excavation_candidate", "possible road excavation")
+
+
 @pytest.mark.parametrize(
     ("span", "class_key", "label"),
     [

@@ -44,7 +44,7 @@ class SeedRecord:
 SEED_RECORDS = [
     SeedRecord("D-001", "road_surface_damage_candidate", "possible pothole", "needs_review", 0.0008, 0.0006),
     SeedRecord("D-002", "streetlight_candidate", "streetlight candidate", "needs_review", -0.0005, 0.0011),
-    SeedRecord("D-003", "drainage_candidate", "drainage channel candidate", "confirmed", 0.0013, -0.0009),
+    SeedRecord("D-003", "road_excavation_candidate", "possible road excavation", "confirmed", 0.0013, -0.0009),
     SeedRecord("D-004", "utility_cabinet_candidate", "utility cabinet candidate", "needs_review", -0.0012, -0.0004),
     SeedRecord("D-005", "standing_water_candidate", "possible standing water", "needs_review", 0.0003, -0.0015),
 ]

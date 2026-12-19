@@ -60,3 +60,9 @@ def test_seed_is_idempotent(connection, evidence_dir: Path) -> None:
     seed_demo_data(connection, evidence_dir, FIXED_NOW)
     seed_demo_data(connection, evidence_dir, FIXED_NOW)
     assert len(all_observations(connection)) == 5
+
+
+def test_seed_includes_a_road_excavation_record_for_the_road_works_story(connection, evidence_dir: Path) -> None:
+    seed_demo_data(connection, evidence_dir, FIXED_NOW)
+    row = connection.execute("SELECT class_key, label FROM observations WHERE id = 'D-003'").fetchone()
+    assert (row["class_key"], row["label"]) == ("road_excavation_candidate", "possible road excavation")
