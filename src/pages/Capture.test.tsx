@@ -194,6 +194,44 @@ describe("the camera is refused", () => {
   });
 });
 
+describe("the live camera view", () => {
+  it("shows the GPS panel with position, heading and accuracy from the phone's own fix", async () => {
+    const harness = makeCaptureDeps();
+    await joined(harness);
+    harness.gpsFix({ latitude: 6.42812, longitude: 3.4201, accuracyM: 3.2, headingDeg: 142 });
+    const panel = screen.getByRole("group", { name: "Phone position" });
+    expect(panel).toHaveTextContent("6.42812, 3.42010");
+    expect(panel).toHaveTextContent("142° SE");
+    expect(panel).toHaveTextContent("±3 m");
+  });
+
+  it("shows dashes in the panel before there is a fix or a heading", async () => {
+    const harness = makeCaptureDeps();
+    await joined(harness);
+    const panel = screen.getByRole("group", { name: "Phone position" });
+    expect(panel).toHaveTextContent("Heading—");
+    harness.gpsFix({ ...GOOD_FIX, headingDeg: null });
+    expect(panel).toHaveTextContent("Heading—");
+  });
+
+  it("shows the real resolution being sent and never a battery level or internal jargon", async () => {
+    await joined(makeCaptureDeps());
+    expect(screen.getByText("Sending 1280 × 720")).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/battery|X-Phone-Secret|fallback/i);
+  });
+
+  it("names the app and says what is private, in one short line", async () => {
+    await joined(makeCaptureDeps());
+    expect(screen.getByText("Mappa Camera")).toBeInTheDocument();
+    expect(screen.getByText("Camera only, no audio. Video is not recorded.")).toBeInTheDocument();
+  });
+
+  it("ends the session with an accessible Stop button", async () => {
+    await joined(makeCaptureDeps());
+    expect(screen.getByRole("button", { name: "Stop" })).toBeInTheDocument();
+  });
+});
+
 describe("GPS", () => {
   it("shows Acquiring until the first fix", async () => {
     await joined(makeCaptureDeps());

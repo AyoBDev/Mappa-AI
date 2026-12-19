@@ -153,3 +153,9 @@ One entry per decision: date, block, what, why.
 - **Decision (founder request, 19 Dec):** the lens cards do not show what a pack cannot conclude. The U4 spec put `Can't conclude: <first item>` in each card footer; that is dropped, and the full `cannotConclude` list is not shown anywhere on the lens screen. The API field is untouched. The disclosure is now "Show details" and holds only Required inputs and Can conclude.
 - **Everything else follows the spec:** each card reads only its own domain view; no invented values; the Ask card says answers are rule-built with no language model; Ask "Limitations" (from the API answer) stay.
 - **Review state wording:** `dismissed` reads "Rejected", `more_info_requested` reads "Needs follow-up", `corrected` reads "Corrected" (success tone).
+
+## 2026-12-19 Phone camera screen restyled to the founder's design
+- **Feature:** the active phone view (`CaptureFlow`) now follows the founder's "Mappa Camera" mock: dark navy page, header with the stream pill, tall video card, GPS panel over the video, Pause and end buttons in a white bar. No build-vs-adopt search: markup and Tailwind only, no new dependency.
+- **Left out on purpose (honesty rules):** Battery (the app does not collect it); the `Field Pixel 8` chip (the phone does not know its own model); `720p · 30 fps` (we show the real resolution the camera reports, "Sending 1280 × 720"); Flip camera (not built); "WS Relay fallback ready" and "X-Phone-Secret active" (the relay is not built and the secret is internal).
+- **Added:** heading shows degrees plus a compass point (`142° SE`) or a dash; accuracy shows `±N m` or a dash. All three values come from the phone's own GPS fix.
+- **Kept:** "Camera is on/paused" text, the Stream and GPS status pills, and the button names Pause, Resume, Stop, Try again, so existing behaviour tests still hold.
