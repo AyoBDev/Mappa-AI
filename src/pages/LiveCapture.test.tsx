@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeDetection, makeInferenceResult } from "@/test/fakeVision";
 import { fakeMap } from "@/test/fakeMaplibre";
 import { setupLiveCommand } from "@/test/commandHarness";
+import { ApiError } from "@/lib/api";
 
 vi.mock("maplibre-gl", async () => (await import("@/test/fakeMaplibre")).fakeMaplibreModule());
 vi.mock("pmtiles", () => ({ Protocol: class { tile = vi.fn(); } }));
@@ -177,6 +178,37 @@ describe("Live Capture session card", () => {
     expect(screen.getByRole("status", { name: "Stream: STREAM OFFLINE" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Connect phone" })).toBeEnabled();
   });
+
+  // Found on the real phone (19 Dec): End session pressed while the API was restarting looked
+  // ended on the laptop, but the server kept the session and the phone kept its camera on.
+  it("keeps the session and says so when End session does not reach the server", async () => {
+    const page = setupLiveCommand({ result: TWO_DETECTIONS });
+    await page.goLive();
+    vi.mocked(page.phoneDeps.endSession).mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    fireEvent.click(screen.getByRole("button", { name: "End session" }));
+    await page.pass(0);
+
+    expect(screen.getByRole("alert")).toHaveTextContent("Could not end the session: the server did not answer. Try again.");
+    expect(screen.getByRole("button", { name: "End session" })).toBeEnabled();
+    expect(screen.queryByRole("status", { name: "Stream: STREAM OFFLINE" })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "End session" }));
+    await page.pass(0);
+    expect(page.phoneDeps.endSession).toHaveBeenCalledTimes(2);
+    expect(screen.getByRole("button", { name: "Connect phone" })).toBeEnabled();
+    expect(screen.queryByText(/Could not end the session/)).toBeNull();
+  });
+
+  it("treats a session the server no longer knows as ended", async () => {
+    const page = setupLiveCommand({ result: TWO_DETECTIONS });
+    await page.goLive();
+    vi.mocked(page.phoneDeps.endSession).mockRejectedValueOnce(new ApiError("not_found", "Capture session not found.", 404));
+    fireEvent.click(screen.getByRole("button", { name: "End session" }));
+    await page.pass(0);
+
+    expect(screen.getByRole("button", { name: "Connect phone" })).toBeEnabled();
+    expect(screen.queryByText(/Could not end the session/)).toBeNull();
+  });
 });
 
 describe("Live Capture save observation", () => {
@@ -234,6 +266,41 @@ describe("Live Capture save observation", () => {
     fireEvent.click(saveButton());
     await page.pass(0);
     expect(page.captureDep.mock.calls[0][1]).toMatchObject({ manualLocation: { latitude: 8.5, longitude: 4.5 } });
+  });
+
+  // Found on the real phone (19 Dec): an old "Saved" banner stayed up after a later try that never
+  // reached the server, so it looked like the new observation was saved.
+  it("drops the last Saved banner when a later save is blocked by a half-typed location", async () => {
+    const page = setupLiveCommand({ result: TWO_DETECTIONS });
+    await page.goLive();
+    fireEvent.click(saveButton());
+    await page.pass(0);
+    expect(screen.getByRole("status", { name: "Save result" })).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText(/Manual lat/), { target: { value: "8.5" } });
+    fireEvent.click(saveButton());
+    await page.pass(0);
+
+    expect(page.captureDep).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("alert")).toBeInTheDocument();
+    expect(screen.queryByRole("status", { name: "Save result" })).toBeNull();
+  });
+
+  it("drops the last Saved banner when another detection is picked or a new frame is asked for", async () => {
+    const page = setupLiveCommand({ result: TWO_DETECTIONS, withGps: true });
+    await page.goLive();
+    fireEvent.click(saveButton());
+    await page.pass(0);
+    expect(screen.getByRole("status", { name: "Save result" })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "pothole_key, model score 0.43" }));
+    expect(screen.queryByRole("status", { name: "Save result" })).toBeNull();
+
+    fireEvent.click(saveButton());
+    await page.pass(0);
+    expect(screen.getByRole("status", { name: "Save result" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Infer frame" }));
+    expect(screen.queryByRole("status", { name: "Save result" })).toBeNull();
   });
 
   it("hides the manual coordinates while the phone has a recent GPS fix", async () => {

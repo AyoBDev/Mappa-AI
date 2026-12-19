@@ -294,7 +294,10 @@ describe("ending the session", () => {
     expect(screen.queryByRole("button", { name: "Stop session" })).toBeNull();
   });
 
-  it("stops the viewer even if the server cannot be told", async () => {
+  // Changed on purpose (founder decision, 19 Dec 2026): this used to stop the viewer anyway. On the
+  // real phone that left the server session open and the phone camera on while the laptop looked
+  // ended, so a stop the server never heard now keeps the session and asks for another try.
+  it("keeps the viewer and asks to try again when the server cannot be told", async () => {
     const harness = makeDeps();
     vi.mocked(harness.deps.endSession).mockRejectedValueOnce(new ApiError("network_error", "Could not reach the Mappa server.", 0));
     render(<Harness deps={harness.deps} />);
@@ -303,7 +306,13 @@ describe("ending the session", () => {
     fireEvent.click(screen.getByRole("button", { name: "Stop session" }));
     await pass(0);
 
+    expect(harness.source.stop).not.toHaveBeenCalled();
+    expect(screen.getByRole("alert")).toHaveTextContent("Could not end the session: the server did not answer. Try again.");
+
+    fireEvent.click(screen.getByRole("button", { name: "Stop session" }));
+    await pass(0);
     expect(harness.source.stop).toHaveBeenCalled();
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
   it("notices when the server says the session has ended", async () => {

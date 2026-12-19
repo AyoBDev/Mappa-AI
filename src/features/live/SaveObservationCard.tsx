@@ -113,7 +113,8 @@ export function SaveObservationCard({ badgeText, frameTimestamp, hasRecentGps, d
         {disabledReason && <p className="type-caption text-slate">{disabledReason}</p>}
       </form>
 
-      {outcome?.kind === "saved" && (
+      {/* A blocked try replaces the last result, so an old "Saved" never reads as this one. */}
+      {outcome?.kind === "saved" && !invalidReason && (
         <div role="status" aria-label="Save result" className="type-body flex items-center justify-between gap-3 rounded-sm bg-success-soft px-4 py-3 font-bold text-success">
           <span>Saved {shortId(outcome.observationId)} · Needs review</span>
           <Link to={`/command/map?obs=${outcome.observationId}`} className="underline">
@@ -121,7 +122,7 @@ export function SaveObservationCard({ badgeText, frameTimestamp, hasRecentGps, d
           </Link>
         </div>
       )}
-      {outcome?.kind === "failed" && (
+      {outcome?.kind === "failed" && !invalidReason && (
         <p role="alert" className="type-body rounded-sm bg-error-soft px-4 py-3 font-bold text-error">
           {outcome.message}
         </p>

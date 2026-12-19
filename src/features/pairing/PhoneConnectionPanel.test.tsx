@@ -17,6 +17,7 @@ function idlePhone(overrides: Partial<PhoneConnection> = {}): PhoneConnection {
     pill: "stream_offline",
     nowMs: 0,
     error: null,
+    endError: null,
     connect: vi.fn(),
     startClip: vi.fn(),
     stop: vi.fn(),

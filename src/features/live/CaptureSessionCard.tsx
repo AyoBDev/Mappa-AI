@@ -24,6 +24,8 @@ interface CaptureSessionCardProps {
   /** When the unused code stops working; only shown before the phone has paired. */
   expiresAt: string | null;
   onEnd: () => void;
+  /** Why the last End session failed, shown until it is tried again. */
+  endError?: string | null;
 }
 
 function clock(iso: string): string {
@@ -59,7 +61,7 @@ function Pair({ label, value }: { label: string; value: string }) {
 }
 
 /** The paired phone: code, last GPS position, accuracy and how it is connected. Flat: no cards inside it. */
-export function CaptureSessionCard({ phase, status, pairingCode, expiresAt, onEnd }: CaptureSessionCardProps) {
+export function CaptureSessionCard({ phase, status, pairingCode, expiresAt, onEnd, endError = null }: CaptureSessionCardProps) {
   const point = status?.lastTelemetry ?? null;
   const canEnd = phase === "waiting" || phase === "connected";
   const line = headline(phase, pairingCode, expiresAt);
@@ -76,6 +78,12 @@ export function CaptureSessionCard({ phase, status, pairingCode, expiresAt, onEn
           </Button>
         )}
       </header>
+
+      {endError && (
+        <p role="alert" className="type-body rounded-sm bg-error-soft px-4 py-3 font-bold text-error">
+          {endError}
+        </p>
+      )}
 
       {phase === "connected" ? (
         <>

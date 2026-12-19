@@ -67,7 +67,12 @@ export function PhoneVideoPanel({ phone, source }: PhoneVideoPanelProps) {
         </div>
         {resolution && <span className="type-caption absolute right-3 bottom-3 font-bold text-paper">{resolution}</span>}
       </div>
-      <div className="flex justify-end">
+      <div className="flex items-center justify-end gap-3">
+        {phone.endError && (
+          <p role="alert" className="type-caption font-bold text-error">
+            {phone.endError}
+          </p>
+        )}
         <Button variant="secondary" size="sm" onClick={phone.stop}>
           Stop session
         </Button>

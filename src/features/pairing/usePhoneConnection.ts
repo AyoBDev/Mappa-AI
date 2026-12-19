@@ -47,6 +47,8 @@ export interface PhoneConnection {
   pill: StatusState;
   nowMs: number;
   error: string | null;
+  /** Why the last End session did not end the session; the session is kept so it can be tried again. */
+  endError: string | null;
   connect: () => void;
   /** Use the prerecorded demo clip instead of a phone. */
   startClip: () => void;
@@ -56,6 +58,7 @@ export interface PhoneConnection {
 const CLOCK_TICK_MS = 1_000;
 const CREATE_FAILED_MESSAGE = "Could not start a session.";
 const CLIP_FAILED_MESSAGE = "Could not start the prerecorded clip.";
+const END_FAILED_MESSAGE = "Could not end the session: the server did not answer. Try again.";
 const NOT_FOUND_HTTP_STATUS = 404;
 
 /** The server answered and does not know this session (as opposed to not answering at all). */
@@ -72,6 +75,7 @@ export function usePhoneConnection(deps: PhoneConnectionDeps): PhoneConnection {
   const [streamStatus, setStreamStatus] = useState<StreamStatus>("idle");
   const [nowMs, setNowMs] = useState(() => deps.nowMs());
   const [error, setError] = useState<string | null>(null);
+  const [endError, setEndError] = useState<string | null>(null);
   const [hasBeenLive, setHasBeenLive] = useState(false);
   /** The session being watched: a new one from `connect`, or one rejoined after a reload. */
   const [sessionId, setSessionId] = useState<string | null>(null);
@@ -166,14 +170,25 @@ export function usePhoneConnection(deps: PhoneConnectionDeps): PhoneConnection {
   }, [deps, sessionId, releaseSource]);
 
   const stop = useCallback(async () => {
-    const ending = sessionId ? deps.endSession(sessionId).catch(() => undefined) : Promise.resolve();
+    // Wait for the server: if it never heard the end, the phone keeps its camera on, so the laptop
+    // must not look ended either. A session the server no longer knows is already over.
+    if (sessionId) {
+      try {
+        await deps.endSession(sessionId);
+      } catch (failure) {
+        if (!isUnknownSession(failure)) {
+          setEndError(END_FAILED_MESSAGE);
+          return;
+        }
+      }
+    }
+    setEndError(null);
     releaseSource();
     deps.sessionMemory?.clear();
     setCreated(null);
     setSessionId(null);
     setStatus(null);
     setPhase("idle");
-    await ending;
   }, [sessionId, deps, releaseSource]);
 
   const isWatching = phase === "waiting" || phase === "connected";
@@ -274,6 +289,7 @@ export function usePhoneConnection(deps: PhoneConnectionDeps): PhoneConnection {
     pill: source ? streamPillState(streamStatus, framesAreFresh, hasBeenLive, source.kind) : "stream_offline",
     nowMs,
     error,
+    endError,
     connect: () => void connect(),
     startClip: () => void startClip(),
     stop: () => void stop(),

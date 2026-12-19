@@ -159,9 +159,21 @@ export default function LiveCapture() {
   const canSave = target !== null && phone.sessionId !== null;
   const outcome: SaveOutcome | null = capture.error ? { kind: "failed", message: capture.error } : savedId ? { kind: "saved", observationId: savedId } : null;
 
+  /** A new thing to save was picked, so the last save's result no longer describes it. */
+  function clearLastSaveResult() {
+    setSavedId(null);
+    capture.dismiss();
+  }
+
   function selectOnStage(detectionId: string) {
+    clearLastSaveResult();
     setEventToSave(null);
     held.select(detectionId);
+  }
+
+  function chooseTimelineEvent(event: TimelineEvent) {
+    clearLastSaveResult();
+    setEventToSave(event);
   }
 
   function save({ note, manualLocation }: SaveRequest) {
@@ -173,6 +185,7 @@ export default function LiveCapture() {
   const connected = phone.phase === "connected";
   /** Analyse right now, and let go of a held frame so the new result shows. */
   function inferNow() {
+    clearLastSaveResult();
     held.release();
     vision.analyseNow();
   }
@@ -224,7 +237,7 @@ export default function LiveCapture() {
         <EventTimeline
           events={vision.events}
           collapsedRows={TIMELINE_COLLAPSED_ROWS}
-          onCapture={connected ? (event) => setEventToSave(event) : undefined}
+          onCapture={connected ? chooseTimelineEvent : undefined}
         />
       </section>
 
@@ -235,6 +248,7 @@ export default function LiveCapture() {
           pairingCode={phone.created?.pairingCode ?? null}
           expiresAt={phone.created?.expiresAt ?? null}
           onEnd={phone.stop}
+          endError={phone.endError}
         />
         <SaveObservationCard
           badgeText={badgeTextFor(held.frame, held.selectedId, eventToSave)}

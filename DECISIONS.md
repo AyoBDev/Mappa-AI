@@ -190,3 +190,8 @@ One entry per decision: date, block, what, why.
 - **Wording:** the packs page says "This pack never concludes" and never "Cannot conclude" (founder request, 19 Dec). "Pack rules" and "Back to Domain Lenses" are router links styled as secondary buttons (`LinkButton`), so they stay real links.
 - **Emergency icon:** navy, same as the other three. No red, no Severity/Priority/Min Conf columns, none of the design's sample values.
 - **Cleanup:** `AIViewPanel`, `CaptureDialog` and `useCaptureDialog` are deleted with their tests (they were no longer rendered). `WHOLE_FRAME` now lives in `src/features/live/captureTarget.ts`; the `CaptureDeps` type (for the save flow) now lives in `useCaptureObservation.ts`.
+
+## 2026-12-19 End session waits for the server; old save results clear
+- **Found on the real phone:** End session pressed while the API restarted looked ended on the laptop, but the server kept the session and the phone camera stayed on. And an old "Saved" banner stayed up after a later save was blocked, so it read as a new save.
+- **Choice:** End session waits for the server. If the server did not answer, the session is kept with "Could not end the session: the server did not answer. Try again."; a 404 (the server no longer knows the session) still counts as ended, so the laptop can never get stuck. Picking another detection or timeline row, Infer frame, or a blocked save clears the last save result.
+- **Why:** the laptop must never show a state the server does not have (CORE honesty rules). This replaces the Block D rule "stop the viewer even if the server cannot be told".

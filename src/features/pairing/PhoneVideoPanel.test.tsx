@@ -18,6 +18,7 @@ function connection(overrides: Partial<PhoneConnection>): PhoneConnection {
     pill: "live",
     nowMs: 0,
     error: null,
+    endError: null,
     connect: vi.fn(),
     startClip: vi.fn(),
     stop: vi.fn(),
