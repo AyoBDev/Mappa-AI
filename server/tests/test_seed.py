@@ -66,3 +66,80 @@ def test_seed_includes_a_road_excavation_record_for_the_road_works_story(connect
     seed_demo_data(connection, evidence_dir, FIXED_NOW)
     row = connection.execute("SELECT class_key, label FROM observations WHERE id = 'D-003'").fetchone()
     assert (row["class_key"], row["label"]) == ("road_excavation_candidate", "possible road excavation")
+
+
+def _write_photo(path: Path, size: tuple[int, int], colour: tuple[int, int, int]) -> None:
+    from PIL import Image
+
+    Image.new("RGB", size, colour).save(path, format="JPEG")
+
+
+def test_seed_uses_a_photo_from_the_photos_folder_when_one_exists(connection, evidence_dir: Path, tmp_path: Path) -> None:
+    from PIL import Image
+
+    photos = tmp_path / "photos"
+    photos.mkdir()
+    _write_photo(photos / "D-001-pothole.jpg", (800, 600), (120, 120, 120))
+    seed_demo_data(connection, evidence_dir, FIXED_NOW, photos_dir=photos)
+    row = connection.execute(
+        "SELECT e.storage_path, e.width, e.height FROM observations o JOIN evidence_assets e ON e.id = o.evidence_asset_id "
+        "WHERE o.id = 'D-001'"
+    ).fetchone()
+    with Image.open(evidence_dir / row["storage_path"]) as stored:
+        assert stored.size == (800, 600)
+    assert (row["width"], row["height"]) == (800, 600)
+
+
+def test_seed_shrinks_a_very_large_photo(connection, evidence_dir: Path, tmp_path: Path) -> None:
+    from PIL import Image
+
+    photos = tmp_path / "photos"
+    photos.mkdir()
+    _write_photo(photos / "D-001-pothole.jpg", (4000, 3000), (90, 90, 90))
+    seed_demo_data(connection, evidence_dir, FIXED_NOW, photos_dir=photos)
+    row = connection.execute(
+        "SELECT e.storage_path FROM observations o JOIN evidence_assets e ON e.id = o.evidence_asset_id WHERE o.id = 'D-001'"
+    ).fetchone()
+    with Image.open(evidence_dir / row["storage_path"]) as stored:
+        assert max(stored.size) == 1280
+
+
+def test_seed_falls_back_to_the_placeholder_when_there_is_no_photo(connection, evidence_dir: Path, tmp_path: Path) -> None:
+    from PIL import Image
+
+    photos = tmp_path / "empty"
+    photos.mkdir()
+    seed_demo_data(connection, evidence_dir, FIXED_NOW, photos_dir=photos)
+    row = connection.execute(
+        "SELECT e.storage_path FROM observations o JOIN evidence_assets e ON e.id = o.evidence_asset_id WHERE o.id = 'D-004'"
+    ).fetchone()
+    with Image.open(evidence_dir / row["storage_path"]) as stored:
+        assert stored.size == (640, 360)
+
+
+def test_seed_blurs_the_people_regions_of_the_excavation_photo(connection, evidence_dir: Path, tmp_path: Path) -> None:
+    from PIL import Image
+
+    from app.seed import PRIVACY_BLUR_REGIONS
+
+    photos = tmp_path / "photos"
+    photos.mkdir()
+    noise = Image.effect_noise((1000, 700), 80).convert("RGB")
+    noise.save(photos / "D-003-drain.jpg", format="JPEG", quality=95)
+    seed_demo_data(connection, evidence_dir, FIXED_NOW, photos_dir=photos)
+    row = connection.execute(
+        "SELECT e.storage_path FROM observations o JOIN evidence_assets e ON e.id = o.evidence_asset_id WHERE o.id = 'D-003'"
+    ).fetchone()
+    stored = Image.open(evidence_dir / row["storage_path"]).convert("L")
+
+    def spread(box: tuple[float, float, float, float]) -> float:
+        width, height = stored.size
+        left, top, right, bottom = box
+        region = stored.crop((int(left * width), int(top * height), int(right * width), int(bottom * height)))
+        values = list(region.getdata())
+        mean = sum(values) / len(values)
+        return sum((value - mean) ** 2 for value in values) / len(values)
+
+    blurred = spread(PRIVACY_BLUR_REGIONS["D-003"][0])
+    untouched = spread((0.4, 0.8, 0.6, 0.95))
+    assert blurred < untouched / 4

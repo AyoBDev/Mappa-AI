@@ -56,6 +56,7 @@ def reset_demo(
     now: datetime,
     *,
     include_live_captures: bool,
+    photos_dir: Path | None = None,
 ) -> None:
     stamp = now.isoformat()
     with db:
@@ -70,4 +71,4 @@ def reset_demo(
                 "WHERE status != 'ended'",
                 (stamp,),
             )
-    seed_demo_data(db, evidence_dir, now)
+    seed_demo_data(db, evidence_dir, now, photos_dir)

@@ -58,5 +58,5 @@ def post_reset(
                 "message": f'Send {{"confirm": "{CONFIRMATION_PHRASE}"}} to reset the demo.',
             },
         )
-    reset_demo(db, settings.evidence_dir, now, include_live_captures=body.include_live_captures)
+    reset_demo(db, settings.evidence_dir, now, include_live_captures=body.include_live_captures, photos_dir=settings.demo_photos_dir)
     return DemoResetResponse(reset=True, include_live_captures=body.include_live_captures)
