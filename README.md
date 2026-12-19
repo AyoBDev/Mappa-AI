@@ -70,7 +70,7 @@ cd server && uv run pytest # API, services, WebSocket handlers (real model test 
 - **Page will not load on the phone:** the hotspot may isolate clients, or the IP changed. Re-run `./scripts/dev.sh` and rescan.
 - **Camera will not open:** the phone does not trust the certificate. Repeat setup step 4 and check the `/demo` certificate row.
 - **No video:** reload both pages, press Connect phone again, or use the prerecorded clip.
-- **No GPS indoors:** the capture view offers a map pick, labelled `MANUAL LOCATION`.
+- **No GPS indoors:** the Save observation card on Live Capture shows Manual lat and Manual lon fields; typed coordinates are labelled `MANUAL LOCATION`, and empty fields save with no location.
 - **AI offline:** restart `./scripts/dev.sh`, then check `/demo`.
 
 ## Limitations
