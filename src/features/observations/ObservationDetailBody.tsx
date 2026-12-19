@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import type { ReactNode } from "react";
 import { Caption, LabelTag } from "@/components/ui";
 import { DomainLensPanel } from "@/features/domains/DomainLensPanel";
@@ -23,6 +24,8 @@ interface ObservationDetailBodyProps {
   domain: DomainName;
   /** On the detail page: also show prompt set and model details, and the four lens tabs. */
   extended?: boolean;
+  /** When set, the four lenses live on their own screen: show a link there instead of one lens. */
+  lensesHref?: string;
   onDomainChange?: (domain: DomainName) => void;
   onChanged: () => void;
 }
@@ -53,7 +56,7 @@ function Alert({ message }: { message: string }) {
 }
 
 /** Everything the drawer and the detail page share. */
-export function ObservationDetailBody({ observationId, domain, extended = false, onDomainChange, onChanged }: ObservationDetailBodyProps) {
+export function ObservationDetailBody({ observationId, domain, extended = false, lensesHref, onDomainChange, onChanged }: ObservationDetailBodyProps) {
   const source = useDataSource();
   const record = useAsync(() => source.getObservation(observationId), [source, observationId]);
   const pack = useAsync(() => source.getDomainPack(domain), [source, domain]);
@@ -120,11 +123,17 @@ export function ObservationDetailBody({ observationId, domain, extended = false,
         <ReviewHistory actions={observation.reviewHistory} />
       </section>
 
-      <section className="flex flex-col gap-2">
-        <h3 className="type-card-title">Domain lens</h3>
-        {extended && onDomainChange && <DomainTabs value={domain} onChange={onDomainChange} className="flex-wrap" />}
-        <DomainLensPanel observationId={observation.id} domain={domain} />
-      </section>
+      {lensesHref ? (
+        <Link to={lensesHref} className="type-body font-bold underline">
+          View the four domain lenses →
+        </Link>
+      ) : (
+        <section className="flex flex-col gap-2">
+          <h3 className="type-card-title">Domain lens</h3>
+          {extended && onDomainChange && <DomainTabs value={domain} onChange={onDomainChange} className="flex-wrap" />}
+          <DomainLensPanel observationId={observation.id} domain={domain} />
+        </section>
+      )}
     </div>
   );
 }

@@ -1,7 +1,14 @@
 import { LabelTag } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import type { Observation } from "@/lib/schemas";
-import { formatObservedAt, newestFirst, observationTitle, reviewStateText } from "./format";
+import { formatObservedAt, newestFirst, observationTitle, reviewChip, reviewStateText, type ReviewChipTone } from "./format";
+
+const CHIP_CLASSES: Record<ReviewChipTone, string> = {
+  neutral: "bg-mist text-navy",
+  success: "bg-success-soft text-success",
+  error: "bg-error-soft text-error",
+  warning: "bg-warning-soft text-warning",
+};
 
 interface ObservationListProps {
   observations: readonly Observation[];
@@ -25,15 +32,17 @@ export function ObservationList({ observations, selectedId, onSelect, className 
               onClick={() => onSelect(observation.id)}
               aria-current={selected ? "true" : undefined}
               className={cn(
-                "flex w-full cursor-pointer flex-col gap-1 rounded-sm border-2 p-3 text-left",
-                selected ? "border-navy bg-mist" : "border-line bg-white hover:bg-mist",
+                "flex w-full cursor-pointer flex-col gap-1 rounded-card border p-4 text-left",
+                selected ? "border-navy bg-lime" : "border-line bg-mist hover:border-navy",
               )}
             >
               <span className="type-card-title">{observationTitle(observation)}</span>
-              <span className="type-caption text-slate">
+              <span className="type-mono text-slate">
                 {observation.id} · {formatObservedAt(observation.observedAt)}
               </span>
-              <span className="type-caption font-bold">{reviewStateText(observation.reviewState)}</span>
+              <span className={cn("type-caption w-fit rounded-pill px-3 py-0.5 font-bold", CHIP_CLASSES[reviewChip(observation.reviewState).tone])}>
+                {reviewStateText(observation.reviewState)}
+              </span>
               <span className="flex flex-wrap gap-1">
                 {observation.isSynthetic && <LabelTag kind="synthetic" />}
                 {observation.locationSource === "manual" && <LabelTag kind="manual_location" />}

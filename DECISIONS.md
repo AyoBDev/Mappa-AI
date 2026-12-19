@@ -165,3 +165,10 @@ One entry per decision: date, block, what, why.
 - **Class keys on boxes and strip cards** (spec said readable labels only). Boxes read `<classKey> · <score>`; strip cards are titled by the class key with `DET-n · <readable label>` under it and the model score on the right. Readable labels stay on the Save card badge, the timeline and the lenses banner. The score stays a decimal ("score 0.43"), not a percent, because it is a model score and not a probability (CORE section 2).
 - **Stage chip** now reads `INF-<first 8 of the real inference id> · <ms> ms · analysed <s> s ago`. The real stream fps was already beside the stream pill (`WebRTC · N fps`).
 - **Strip layout:** three cards across, rounded like the design, score on the right.
+
+## 2026-12-19 Map & Review restyled to the founder's three-column design
+- **Layout:** observations (left), "Evidence map" (middle), review panel (right, in the page, not floating). Same `?obs=` link as before.
+- **From the design, built:** count ("N total"), All and Needs review filters, a Synthetic switch, lime selected card with a coloured review chip, coordinates chip for the selected observation, the evidence image with the model's box, review actions with the audit log, and a "View the four domain lenses" link (to `/command/lenses?obs=<id>`).
+- **Not copied (made-up or not real data):** "Victoria Island Sector", street names, "94% conf" (a model score is not a probability), "Pending/Approved/Overridden" wording (the app says Needs review, Confirmed, Corrected, Dismissed), the map legend, "Captured by Field Pixel 8" log text, and the invented 14 total. "Map mode" shows the server's real value.
+- **Kept:** the review buttons keep their current names (Confirm, Dismiss, Request more info, Correct) so the existing review tests and flow stay as they were.
+- **Lens panel removed from the panel:** the panel links to the lenses screen instead of embedding one lens.
