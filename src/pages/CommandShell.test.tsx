@@ -112,7 +112,7 @@ describe("Command shell: health chip", () => {
 });
 
 describe("Command shell: one active domain", () => {
-  it("shares the domain between the Live Capture select and the lens tabs", async () => {
+  it("shares the domain between the Live Capture select and the lens cards", async () => {
     const page = setupLiveCommand();
     await page.pass(0);
     const select = screen.getByRole("combobox", { name: "Active domain pack" });
@@ -121,13 +121,14 @@ describe("Command shell: one active domain", () => {
     fireEvent.change(select, { target: { value: "telecom" } });
     goTo("Domain Lenses & Ask AI");
 
-    expect(screen.getByRole("tab", { name: "Telecom" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("button", { name: "Show Telecom lens" })).toHaveAttribute("aria-pressed", "true");
   });
 
-  it("changes the select when a lens tab is chosen", async () => {
+  it("changes the select when a lens card is chosen", async () => {
     const page = setupLiveCommand({ route: "/command/lenses" });
     await page.pass(0);
-    fireEvent.click(screen.getByRole("tab", { name: "Insurance" }));
+    await page.pass(0);
+    fireEvent.click(screen.getByRole("button", { name: "Show Insurance lens" }));
     goTo("Live Capture");
     expect(screen.getByRole("combobox", { name: "Active domain pack" })).toHaveValue("insurance");
   });

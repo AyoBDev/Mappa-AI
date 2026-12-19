@@ -1,5 +1,7 @@
+import { Info, Search } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Button, Card, CardTitle, Caption } from "@/components/ui";
+import { DOMAIN_TABS } from "@/features/domains/DomainTabs";
 import { useDataSource } from "@/lib/DataSourceProvider";
 import type { AskResponse, DomainName } from "@/lib/schemas";
 
@@ -12,7 +14,10 @@ export const SUGGESTED_QUESTIONS = [
   "Is the signal good here?",
 ] as const;
 
-export const STORED_RECORDS_LABEL = "Answers built only from this session's stored records.";
+/** Says how answers are made (CORE section 3): by rules over stored records, never by a language model. */
+export const STORED_RECORDS_LABEL = "Answers are built by rules from this session's stored records. No language model.";
+
+const SEARCH_PLACEHOLDER = "Ask about this observation or session";
 
 interface AskMappaCardProps {
   domain: DomainName;
@@ -50,9 +55,10 @@ export function AskMappaCard({ domain, sessionId, selectedObservationId, onOpenO
     setDraft("");
   }
 
+  const packLabel = DOMAIN_TABS.find((tab) => tab.value === domain)?.label ?? domain;
   return (
     <Card className={className}>
-      <CardTitle>Ask Mappa</CardTitle>
+      <CardTitle>Ask Mappa AI</CardTitle>
       <Caption>{STORED_RECORDS_LABEL}</Caption>
       <div className="mt-3 flex flex-wrap gap-2">
         {SUGGESTED_QUESTIONS.map((question) => (
@@ -61,51 +67,67 @@ export function AskMappaCard({ domain, sessionId, selectedObservationId, onOpenO
           </Button>
         ))}
       </div>
-      <form onSubmit={submitDraft} className="mt-3 flex items-end gap-2">
-        <label className="type-caption flex flex-1 flex-col gap-1 font-bold">
-          Ask a question
+      <form onSubmit={submitDraft} className="mt-3 flex flex-col gap-3">
+        <div className="relative flex items-center">
+          <Search aria-hidden strokeWidth={2} className="pointer-events-none absolute left-4 h-5 w-5 text-slate" />
           <input
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
-            className="type-body h-10 rounded-sm border-2 border-line bg-white px-3 font-medium focus:border-navy"
+            aria-label={SEARCH_PLACEHOLDER}
+            placeholder={SEARCH_PLACEHOLDER}
+            className="type-body h-11 w-full rounded-pill border border-line bg-mist pr-4 pl-11 font-medium focus:border-navy focus:bg-white"
           />
-        </label>
-        <Button type="submit" size="sm" disabled={busy || !draft.trim()}>
+        </div>
+        <Button type="submit" disabled={busy || !draft.trim()}>
           Ask
         </Button>
       </form>
       {error && (
         <p role="alert" className="type-caption mt-3 rounded-sm bg-navy p-2 font-bold text-paper">
-          {error}
+          Ask Mappa could not answer: {error}
         </p>
       )}
       {answer && (
-        <div className="mt-3 flex flex-col gap-2" aria-live="polite">
+        <div className="mt-4 flex flex-col gap-3 border-t border-line pt-4" aria-live="polite">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="type-mono rounded-pill bg-lime px-3 py-1 text-navy">Intent: {answer.intent}</span>
+            <span className="type-mono text-slate">Pack: {packLabel}</span>
+          </div>
           <p className="type-body">{answer.answer}</p>
-          {answer.observationIds.length > 0 && (
-            <p className="type-caption">
-              Cited:{" "}
+          {(answer.observationIds.length > 0 || answer.inferenceIds.length > 0) && (
+            <div className="flex flex-wrap gap-2 border-t border-line pt-3">
               {answer.observationIds.map((id) => (
                 <a
                   key={id}
-                  href={`/observations/${encodeURIComponent(id)}`}
+                  href={`/command/map?obs=${encodeURIComponent(id)}`}
                   onClick={(event) => {
                     event.preventDefault();
                     onOpenObservation(id);
                   }}
-                  className="mr-2 font-bold underline"
+                  className="type-mono rounded-pill border border-line bg-white px-3 py-1 text-navy"
                 >
                   {id}
                 </a>
               ))}
-            </p>
+              {answer.inferenceIds.map((id) => (
+                <span key={id} className="type-mono rounded-pill border border-line bg-white px-3 py-1 text-slate">
+                  {id}
+                </span>
+              ))}
+            </div>
           )}
           {answer.limitations.length > 0 && (
-            <ul className="type-caption list-disc pl-5 text-slate">
-              {answer.limitations.map((limitation) => (
-                <li key={limitation}>{limitation}</li>
-              ))}
-            </ul>
+            <section className="flex flex-col gap-1">
+              <h3 className="type-caption flex items-center gap-2 font-bold">
+                <Info aria-hidden strokeWidth={2} className="h-4 w-4 text-navy" />
+                Limitations
+              </h3>
+              <ul className="type-caption list-disc pl-5 text-slate">
+                {answer.limitations.map((limitation) => (
+                  <li key={limitation}>{limitation}</li>
+                ))}
+              </ul>
+            </section>
           )}
         </div>
       )}

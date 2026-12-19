@@ -90,6 +90,7 @@ export const storedDetectionSchema = z.object({
 });
 
 export const storedInferenceSchema = z.object({
+  inferenceId: z.string().nullable().optional(),
   modelProvider: z.string().nullable().optional(),
   modelName: z.string().nullable().optional(),
   modelVersion: z.string().nullable().optional(),

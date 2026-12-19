@@ -42,7 +42,7 @@ describe("AppRoutes", () => {
   it("/command/lenses is Domain Lenses & Ask AI inside the same shell", async () => {
     renderAt("/command/lenses");
     expect(screen.getByRole("navigation", { name: "Workspaces" })).toBeInTheDocument();
-    expect(await screen.findByText("Ask Mappa")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Ask Mappa AI" })).toBeInTheDocument();
   });
 
   it("/observations/:id is the detail page", async () => {

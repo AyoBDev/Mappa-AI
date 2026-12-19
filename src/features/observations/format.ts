@@ -34,3 +34,18 @@ export function formatObservedAt(iso: string): string {
 export function observationTitle(observation: Observation): string {
   return observation.label ?? observation.classKey ?? "Unlabelled observation";
 }
+
+export type ReviewChipTone = "neutral" | "success" | "error" | "warning";
+
+const REVIEW_CHIP: Record<ReviewState, { text: string; tone: ReviewChipTone }> = {
+  needs_review: { text: "Needs review", tone: "neutral" },
+  confirmed: { text: "Confirmed", tone: "success" },
+  corrected: { text: "Corrected", tone: "success" },
+  dismissed: { text: "Rejected", tone: "error" },
+  more_info_requested: { text: "Needs follow-up", tone: "warning" },
+};
+
+/** The reviewer-facing wording and colour for a review state, as shown on the lenses banner. */
+export function reviewChip(state: ReviewState): { text: string; tone: ReviewChipTone } {
+  return REVIEW_CHIP[state];
+}

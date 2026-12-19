@@ -147,3 +147,9 @@ One entry per decision: date, block, what, why.
 - **Mono font:** `@fontsource/jetbrains-mono` (OFL, weight 500 only, imported locally, no Google Fonts link).
 - **Routing:** the shell owns the phone connection, live vision and active domain and renders the three workspaces through a nested `Outlet`, so switching tabs never recreates them.
 
+
+## 2026-12-19 Block U (U4): lenses without "Can't conclude"
+- **Feature:** Domain Lenses & Ask AI screen (four lens cards, observation banner, restyled Ask card). No build-vs-adopt search: it is plain React on the existing stack.
+- **Decision (founder request, 19 Dec):** the lens cards do not show what a pack cannot conclude. The U4 spec put `Can't conclude: <first item>` in each card footer; that is dropped, and the full `cannotConclude` list is not shown anywhere on the lens screen. The API field is untouched. The disclosure is now "Show details" and holds only Required inputs and Can conclude.
+- **Everything else follows the spec:** each card reads only its own domain view; no invented values; the Ask card says answers are rule-built with no language model; Ask "Limitations" (from the API answer) stay.
+- **Review state wording:** `dismissed` reads "Rejected", `more_info_requested` reads "Needs follow-up", `corrected` reads "Corrected" (success tone).

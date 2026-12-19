@@ -18,9 +18,11 @@ function setup(onOpenObservation = vi.fn(), domain: "government" | "insurance" =
 }
 
 describe("AskMappaCard", () => {
-  it("shows the label that answers come only from stored records", () => {
+  it("is titled Mappa AI and says the answers are built by rules, not a language model", () => {
     setup();
-    expect(screen.getByText("Answers built only from this session's stored records.")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Ask Mappa AI" })).toBeInTheDocument();
+    expect(screen.getByText("Answers are built by rules from this session's stored records. No language model.")).toBeInTheDocument();
+    expect(screen.queryByText(/POST \/api\/ask/)).toBeNull();
   });
 
   it("shows five suggestion chips matching the questions the server understands", () => {
@@ -43,15 +45,26 @@ describe("AskMappaCard", () => {
     fireEvent.click(screen.getByRole("button", { name: "Which observations need review?" }));
     expect(await screen.findByText("2 observations are waiting for review.")).toBeInTheDocument();
     expect(screen.getByText("Counts only stored records.")).toBeInTheDocument();
+    expect(screen.getByText("Limitations")).toBeInTheDocument();
+    expect(screen.getByText("Intent: needs_review")).toBeInTheDocument();
+    expect(screen.getByText("Pack: Government")).toBeInTheDocument();
     const link = screen.getByRole("link", { name: "D-002" });
     expect(link).toBeInTheDocument();
     fireEvent.click(link);
     expect(onOpenObservation).toHaveBeenCalledWith("D-002");
   });
 
+  it("shows inference ids as plain text, not links", async () => {
+    const source = makeFakeDataSource({ ask: async () => ({ ...ANSWER, inferenceIds: ["inf-9"] }) });
+    renderWithSource(<AskMappaCard domain="government" onOpenObservation={() => {}} />, source);
+    fireEvent.click(screen.getByRole("button", { name: SUGGESTED_QUESTIONS[0] }));
+    expect(await screen.findByText("inf-9")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "inf-9" })).toBeNull();
+  });
+
   it("sends a typed question and clears the box", async () => {
     const { source } = setup();
-    const box = screen.getByLabelText("Ask a question");
+    const box = screen.getByLabelText("Ask about this observation or session");
     fireEvent.change(box, { target: { value: "  What is here? " } });
     fireEvent.click(screen.getByRole("button", { name: "Ask" }));
     await waitFor(() => expect(source.ask).toHaveBeenCalled());
@@ -62,7 +75,7 @@ describe("AskMappaCard", () => {
   it("does not send a blank question", () => {
     const { source } = setup();
     expect(screen.getByRole("button", { name: "Ask" })).toBeDisabled();
-    fireEvent.change(screen.getByLabelText("Ask a question"), { target: { value: "   " } });
+    fireEvent.change(screen.getByLabelText("Ask about this observation or session"), { target: { value: "   " } });
     expect(screen.getByRole("button", { name: "Ask" })).toBeDisabled();
     expect(source.ask).not.toHaveBeenCalled();
   });
@@ -75,6 +88,6 @@ describe("AskMappaCard", () => {
     });
     renderWithSource(<AskMappaCard domain="government" onOpenObservation={() => {}} />, source);
     fireEvent.click(screen.getByRole("button", { name: SUGGESTED_QUESTIONS[0] }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Server unreachable");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Ask Mappa could not answer: Server unreachable");
   });
 });
