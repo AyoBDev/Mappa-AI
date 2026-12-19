@@ -19,11 +19,17 @@ Things automated tests cannot prove (real phone, real camera, real GPS, pixels).
 - [ ] **G4 QR from 1 m.** Scan the QR card from about a metre away.
 - [ ] **G5 README.** Follow the README demo-day steps literally on a fresh terminal.
 
-## Block U (U1 to U3): open, not done (session ran out of usage)
+## Block U: layout and walk-through
 
-- [ ] **U-a Layout.** `/command` at 1440x900 and 1280x800: stage, right column and Save card fit, no horizontal scroll, stage above the fold. Start with `./scripts/dev.sh`.
-- [ ] **U-b Phone/clip walk-through.** Boxes on the stage, live inset playing, select a box (frame holds), save, "Open in map" opens the drawer, switch back to Live Capture and the video still runs.
-- [ ] **U-c Wi-Fi off.** JetBrains Mono and icons still render.
+How the 19 Dec browser checks were run: not on the default ports. The founder's own `dev.sh` servers (started 08:53, old code) held 5173 and 8000, so a second copy of the same app ran on 5273 (API on 8001, a throwaway data folder, the real model on mps) and was stopped afterwards. This laptop had no Wi-Fi address for `dev.sh` to find in the agent's sandbox, so `./scripts/dev.sh` itself was not used for these checks. **Restart your own `./scripts/dev.sh` before looking at the packs page**: the servers started at 08:53 do not have the two new endpoints.
+
+- [x] **U5 packs page, 1440x900 (19 Dec, pass).** Four pack cards in one row (336 px each), both tables fit with no horizontal scroll, Telecom shows v1.3.0 and the others v1.2.0, Emergency icon is navy.
+- [x] **U5 packs page, 1280x800 (19 Dec, pass).** Cards 296 px each in one row, tables fit, no horizontal scroll. After this check the class-key column was widened because the longest key broke mid-word; that final width was not looked at again in the browser.
+- [x] **U5 intent click (19 Dec, pass).** Clicking "Which observations need review?" opened the lenses page and the Ask card answered with intent `needs_review`, four cited observation ids (D-005, D-004, D-002, D-001) and the Limitations list. The router state was cleared afterwards (`history.state` empty), so a reload does not ask again.
+- [~] **Lenses page at 1440x900 (19 Dec, partly checked).** Banner and the top two lens cards are above the fold; the bottom two need a scroll. Horizontal overflow was not measured on this page.
+- [x] **U-a Layout, idle (19 Dec, pass for what it covers).** `/command` with no phone: at 1280x800 no horizontal scroll, stage spans y 311 to 740, Save observation button ends at y 753; at 1440x900 stage y 311 to 800, button y 753. Not seen with a live or analysed frame, so a tall frame is still unchecked (see U-b).
+- [ ] **U-b Phone/clip walk-through.** Boxes on the stage, live inset playing, select a box (frame holds), save, "Open in map" opens the drawer, switch back to Live Capture and the video still runs. Needs a phone or the clip.
+- [ ] **U-c Wi-Fi off.** JetBrains Mono and icons still render. Not run: the network was not switched off.
 
 ## Earlier blocks still open
 

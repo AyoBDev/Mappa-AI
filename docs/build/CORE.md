@@ -208,6 +208,8 @@ Errors: `{ "error": { "code", "message", "requestId" } }`. Request-ID middleware
 | `POST /api/observations/{id}/review` | reviewer | `{ action, newClassKey?, note? }` |
 | `GET /api/observations/{id}/domain-view?domain=` | reviewer | Computed lens, read-only |
 | `GET /api/domain-packs` · `GET /api/domain-packs/{id}` | any | Pack list / full pack |
+| `GET /api/ask/intents` | any | `[{ intent, example }]` for the five questions Ask understands (never `unknown`) |
+| `GET /api/vision/rules` | any | `{ modelId, boxThreshold, textThreshold, roadUsers:[prompt] }`: what the model is asked to find, for the Domain Packs page |
 | `POST /api/ask` | reviewer | `{ sessionId?, domainPackId, question, selectedObservationId? }` → `{ answer, intent, observationIds, inferenceIds, limitations }` |
 | `GET /api/evidence/{id}` | reviewer | Evidence JPEG |
 | `POST /api/demo/reset` | reviewer | `{ confirm: "RESET DEMO", includeLiveCaptures?: bool }` |

@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { WHOLE_FRAME } from "@/features/vision/AIViewPanel";
+import { WHOLE_FRAME } from "@/features/live/captureTarget";
 import type { AnalysedFrame } from "@/features/vision/useLiveVision";
 
 export interface HeldFrame {

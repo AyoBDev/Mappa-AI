@@ -2,6 +2,7 @@ import { z } from "zod";
 import { apiFetch, jsonInit, type FetchFn } from "./api";
 import type { DataSource } from "./dataSource";
 import {
+  askIntentExampleSchema,
   askResponseSchema,
   domainPackSchema,
   domainPackSummarySchema,
@@ -9,6 +10,7 @@ import {
   observationDetailSchema,
   observationSchema,
   reviewResultSchema,
+  visionRulesSchema,
   type AskRequest,
   type DomainName,
   type ObservationQuery,
@@ -65,6 +67,14 @@ export class ApiDataSource implements DataSource {
 
   ask(request: AskRequest) {
     return apiFetch(this.fetchFn, "/api/ask", askResponseSchema, jsonInit("POST", request));
+  }
+
+  listAskIntents() {
+    return apiFetch(this.fetchFn, "/api/ask/intents", z.array(askIntentExampleSchema));
+  }
+
+  getVisionRules() {
+    return apiFetch(this.fetchFn, "/api/vision/rules", visionRulesSchema);
   }
 
   evidenceUrl(evidenceId: string): string {

@@ -4,7 +4,7 @@ import { useActiveDomain } from "@/features/domains/useActiveDomain";
 import { createBrowserPhoneDeps } from "@/features/pairing/phoneConnectionDeps";
 import { useClipFromLink } from "@/features/pairing/useClipFromLink";
 import { usePhoneConnection, type PhoneConnectionDeps } from "@/features/pairing/usePhoneConnection";
-import type { CaptureDeps } from "@/features/observations/useCaptureDialog";
+import type { CaptureDeps } from "@/features/observations/useCaptureObservation";
 import { useObservations } from "@/features/observations/useObservations";
 import { CommandHeader } from "@/features/shell/CommandHeader";
 import { useLiveVision, type LiveVisionDeps } from "@/features/vision/useLiveVision";

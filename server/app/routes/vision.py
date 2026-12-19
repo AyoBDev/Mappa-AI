@@ -1,4 +1,4 @@
-"""POST /api/vision/infer-frame (reviewer only)."""
+"""POST /api/vision/infer-frame (reviewer only) and GET /api/vision/rules (public reference data)."""
 
 from __future__ import annotations
 
@@ -14,11 +14,23 @@ from app.config import Settings
 from app.deps import get_db, get_now, get_settings
 from app.domain.road_users import combine_prompts, load_road_user_prompts
 from app.domain.views import load_packs
-from app.schemas import InferenceResult
+from app.schemas import InferenceResult, VisionRules
 from app.security import require_reviewer
 from app.vision import service
 
 router = APIRouter(prefix="/api/vision", dependencies=[Depends(require_reviewer)])
+# What the model is asked to look for is configuration, readable from the LAN like the domain packs.
+public_router = APIRouter(prefix="/api/vision")
+
+
+@public_router.get("/rules", response_model=VisionRules, response_model_by_alias=True)
+def get_vision_rules(settings: Settings = Depends(get_settings)) -> VisionRules:
+    return VisionRules(
+        model_id=settings.vision_model_id,
+        box_threshold=settings.box_threshold,
+        text_threshold=settings.text_threshold,
+        road_users=load_road_user_prompts(),
+    )
 
 
 def decode_image(data: bytes) -> Image.Image:

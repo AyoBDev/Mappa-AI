@@ -93,7 +93,7 @@ def _prepare_storage(settings: Settings, clock: Callable[[], datetime]) -> None:
     try:
         create_schema(connection)
         if settings.seed_on_startup:
-            seed_demo_data(connection, settings.evidence_dir, clock())
+            seed_demo_data(connection, settings.evidence_dir, clock(), settings.demo_photos_dir)
     finally:
         connection.close()
 
@@ -123,7 +123,9 @@ def create_app(
     _register_error_handlers(app)
     app.include_router(observations.router)
     app.include_router(vision.router)
+    app.include_router(vision.public_router)
     app.include_router(ask.router)
+    app.include_router(ask.public_router)
     app.include_router(demo.router)
     app.include_router(evidence.router)
     app.include_router(domain_packs.router)

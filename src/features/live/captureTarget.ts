@@ -1,7 +1,8 @@
 import type { CaptureTarget } from "@/features/observations/captureObservation";
-import { WHOLE_FRAME } from "@/features/vision/AIViewPanel";
 import type { AnalysedFrame, TimelineEvent } from "@/features/vision/useLiveVision";
 
+/** Selecting this means "the whole frame", not one detection. */
+export const WHOLE_FRAME = "whole-frame";
 export const WHOLE_FRAME_LABEL = "Whole frame";
 const SCORE_DECIMALS = 2;
 

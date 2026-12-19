@@ -1,5 +1,5 @@
 import { useOutletContext } from "react-router-dom";
-import type { CaptureDeps } from "@/features/observations/useCaptureDialog";
+import type { CaptureDeps } from "@/features/observations/useCaptureObservation";
 import type { ObservationsState } from "@/features/observations/useObservations";
 import type { PhoneConnection } from "@/features/pairing/usePhoneConnection";
 import type { LiveVision } from "@/features/vision/useLiveVision";

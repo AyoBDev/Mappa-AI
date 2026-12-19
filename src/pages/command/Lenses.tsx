@@ -1,5 +1,7 @@
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { Card } from "@/components/ui";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { BookOpenCheck } from "lucide-react";
+import { Card, LinkButton } from "@/components/ui";
+import { pendingQuestionFrom } from "@/features/ask/pendingQuestion";
 import { AskMappaCard } from "@/features/ask/AskMappaCard";
 import { DOMAIN_TABS } from "@/features/domains/DomainTabs";
 import { LensCard } from "@/features/domains/LensCard";
@@ -11,6 +13,7 @@ import { storedDetectionSchema, storedInferenceSchema } from "@/lib/schemas";
 import { useAsync } from "@/lib/useAsync";
 import { usePageTitle } from "@/lib/usePageTitle";
 import { OBSERVATION_PARAM } from "./MapReview";
+import { PACK_RULES_PATH } from "./paths";
 import { useCommandContext } from "./useCommandContext";
 
 /** One stored observation seen through all four domain lenses, with the grounded Ask card beside it. */
@@ -19,6 +22,8 @@ export default function Lenses() {
   const { domain, setDomain, observations } = useCommandContext();
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
+  const location = useLocation();
+  const pendingQuestion = pendingQuestionFrom(location.state);
   const source = useDataSource();
 
   const observation =
@@ -48,6 +53,7 @@ export default function Lenses() {
   return (
     <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
       <section className="flex flex-col gap-6 lg:col-span-8">
+        <div className="flex flex-wrap items-end justify-between gap-4">
         <label className="type-caption flex max-w-sm flex-col gap-1 font-bold">
           Observation
           <select
@@ -62,6 +68,11 @@ export default function Lenses() {
             ))}
           </select>
         </label>
+        <LinkButton to={{ pathname: PACK_RULES_PATH, search: `?domain=${domain}` }}>
+          <BookOpenCheck aria-hidden strokeWidth={2} className="size-4" />
+          Pack rules
+        </LinkButton>
+        </div>
         <ObservationBanner
           observation={observation}
           score={detection.success ? detection.data.score : null}
@@ -78,6 +89,8 @@ export default function Lenses() {
         <AskMappaCard
           domain={domain}
           selectedObservationId={observation.id}
+          initialQuestion={pendingQuestion}
+          onInitialQuestionAsked={() => navigate({ pathname: location.pathname, search: location.search }, { replace: true, state: null })}
           onOpenObservation={(id) => navigate(`/command/map?${OBSERVATION_PARAM}=${id}`)}
         />
       </aside>

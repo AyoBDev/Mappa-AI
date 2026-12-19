@@ -21,7 +21,7 @@ from app.ask.intents import (
     NEEDS_REVIEW,
     SESSION_SUMMARY,
     SIGNAL_QUALITY,
-    SUPPORTED_QUESTIONS,
+    QUESTION_EXAMPLES,
     UNKNOWN,
     mentions_road_users,
 )
@@ -119,7 +119,7 @@ def answer_signal_quality(pack: DomainPack) -> Answer:
 
 
 def answer_unknown() -> Answer:
-    return Answer(f"I can answer these questions: {' '.join(SUPPORTED_QUESTIONS)}")
+    return Answer(f"I can answer these questions: {' '.join(example for _, example in QUESTION_EXAMPLES)}")
 
 
 def build_answer(

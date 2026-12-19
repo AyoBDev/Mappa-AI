@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { WHOLE_FRAME } from "@/features/vision/AIViewPanel";
+import { WHOLE_FRAME } from "@/features/live/captureTarget";
 import { makeDetection } from "@/test/fakeVision";
 import { DetectionStrip } from "./DetectionStrip";
 

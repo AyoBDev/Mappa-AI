@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { WHOLE_FRAME } from "@/features/vision/AIViewPanel";
+import { WHOLE_FRAME } from "@/features/live/captureTarget";
 import type { AnalysedFrame } from "@/features/vision/useLiveVision";
 import { makeDetection, makeInferenceResult } from "@/test/fakeVision";
 import { stubElementSize } from "@/test/stubElementSize";

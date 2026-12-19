@@ -1,5 +1,8 @@
 import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
+import type { DataSource } from "@/lib/dataSource";
+import { DataSourceProvider } from "@/lib/DataSourceProvider";
 import { makeFakeDataSource, renderWithSource } from "@/test/render";
 import { AskMappaCard, SUGGESTED_QUESTIONS } from "./AskMappaCard";
 
@@ -89,5 +92,27 @@ describe("AskMappaCard", () => {
     renderWithSource(<AskMappaCard domain="government" onOpenObservation={() => {}} />, source);
     fireEvent.click(screen.getByRole("button", { name: SUGGESTED_QUESTIONS[0] }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Ask Mappa could not answer: Server unreachable");
+  });
+  it("asks a question sent from another screen once, and tells the sender", async () => {
+    const source = makeFakeDataSource({ ask: async () => ANSWER });
+    const onInitialQuestionAsked = vi.fn();
+    const card = (
+      <AskMappaCard domain="telecom" selectedObservationId="D-001" onOpenObservation={() => {}} initialQuestion="Is the signal good here?" onInitialQuestionAsked={onInitialQuestionAsked} />
+    );
+    const { rerender } = renderWithSource(card, source);
+    expect(await screen.findByText(ANSWER.answer)).toBeInTheDocument();
+    expect(source.ask).toHaveBeenCalledWith({ domainPackId: "telecom", question: "Is the signal good here?", selectedObservationId: "D-001" });
+    expect(onInitialQuestionAsked).toHaveBeenCalledTimes(1);
+    rerender(
+      <MemoryRouter>
+        <DataSourceProvider source={source as unknown as DataSource}>{card}</DataSourceProvider>
+      </MemoryRouter>,
+    );
+    expect(source.ask).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks nothing on its own when no question was sent", () => {
+    const { source } = setup();
+    expect(source.ask).not.toHaveBeenCalled();
   });
 });

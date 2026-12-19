@@ -7,7 +7,7 @@ import { cn } from "@/lib/cn";
  *  - on lime  → navy text      (primary: navy fill + paper text)
  *  - on navy  → paper or lime  (accent: lime fill + navy text)
  */
-const button = cva(
+export const button = cva(
   [
     "inline-flex items-center justify-center gap-2 rounded-pill font-ui font-semibold",
     "transition-transform duration-150 select-none cursor-pointer",

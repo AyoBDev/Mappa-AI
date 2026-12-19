@@ -1,5 +1,5 @@
 import { cn } from "@/lib/cn";
-import { WHOLE_FRAME } from "@/features/vision/AIViewPanel";
+import { WHOLE_FRAME } from "@/features/live/captureTarget";
 import type { Detection } from "@/lib/schemas";
 import { buildDetectionStrip } from "./stripItems";
 

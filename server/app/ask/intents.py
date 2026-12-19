@@ -30,12 +30,14 @@ INTENT_KEYWORDS: list[tuple[str, tuple[str, ...]]] = [
     (SESSION_SUMMARY, ("observed", "summary", "what has")),
 ]
 
-SUPPORTED_QUESTIONS = [
-    "What has been observed in this session?",
-    "Which observations need review?",
-    "What do we have by category (road, drainage, water, asset)?",
-    "What would an insurer need?",
-    "Is the signal good here?",
+# One example question per supported intent. The Ask card, the Domain Packs page and the "I can answer
+# these questions" reply all read this list, so the examples cannot drift from the intents.
+QUESTION_EXAMPLES: list[tuple[str, str]] = [
+    (SESSION_SUMMARY, "What has been observed in this session?"),
+    (NEEDS_REVIEW, "Which observations need review?"),
+    (BY_CATEGORY, "What do we have by category (road, drainage, water, asset)?"),
+    (INSURER_NEEDS, "What would an insurer need?"),
+    (SIGNAL_QUALITY, "Is the signal good here?"),
 ]
 
 WORD_PATTERN = re.compile(r"[a-z0-9]+")

@@ -156,6 +156,20 @@ class DomainView(CamelModel):
     cannot_conclude: list[str]
 
 
+class AskIntentExample(CamelModel):
+    intent: str
+    example: str
+
+
+class VisionRules(CamelModel):
+    """What the model is asked to find, for display. Public configuration, like the domain packs."""
+
+    model_id: str
+    box_threshold: float
+    text_threshold: float
+    road_users: list[PromptSpec]
+
+
 class AskRequest(CamelModel):
     session_id: str | None = None
     domain_pack_id: str

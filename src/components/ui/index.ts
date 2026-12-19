@@ -1,4 +1,5 @@
 export { Button, type ButtonProps } from "./Button";
+export { LinkButton } from "./LinkButton";
 export { Card, CardTitle, Caption, type CardProps } from "./Card";
 export { Stat } from "./Stat";
 export { PillTabs } from "./PillTabs";

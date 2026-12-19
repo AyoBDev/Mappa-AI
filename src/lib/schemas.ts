@@ -35,6 +35,18 @@ export const domainPackSchema = z.object({
   cannotConclude: z.array(z.string()),
 });
 
+export const askIntentExampleSchema = z.object({
+  intent: z.string(),
+  example: z.string(),
+});
+
+export const visionRulesSchema = z.object({
+  modelId: z.string(),
+  boxThreshold: z.number(),
+  textThreshold: z.number(),
+  roadUsers: z.array(promptSpecSchema),
+});
+
 export const domainPackSummarySchema = z.object({
   id: z.string(),
   name: z.string(),
@@ -214,9 +226,11 @@ export type PairResult = z.infer<typeof pairResultSchema>;
 export type TelemetryPoint = z.infer<typeof telemetryPointSchema>;
 export type CaptureSessionStatus = z.infer<typeof captureSessionStatusSchema>;
 
-export type PromptSpec = z.infer<typeof promptSpecSchema>;
 export type DomainPack = z.infer<typeof domainPackSchema>;
 export type DomainPackSummary = z.infer<typeof domainPackSummarySchema>;
+export type AskIntentExample = z.infer<typeof askIntentExampleSchema>;
+export type VisionRules = z.infer<typeof visionRulesSchema>;
+export type PromptSpec = z.infer<typeof promptSpecSchema>;
 export type ReviewAction = z.infer<typeof reviewActionSchema>;
 export type Observation = z.infer<typeof observationSchema>;
 export type ObservationDetail = z.infer<typeof observationDetailSchema>;

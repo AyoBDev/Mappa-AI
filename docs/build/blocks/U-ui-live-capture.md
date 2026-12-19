@@ -69,7 +69,7 @@ Grid: 8 columns left, 4 right, as in the design. It shows **one observation** th
 
 ## U5. Domain Packs & Class Rules (`/command/lenses/packs`)
 
-A sub-page of the Domain Lenses workspace (the nav keeps "Domain Lenses & Ask AI" current). Reached by a "Pack rules" secondary button on the lenses page; the page has "Back to Domain Lenses". It explains, to a judge, exactly what each pack tells the model to look for and what it will never claim. Data from the existing `GET /api/domain-packs` and `GET /api/domain-packs/{id}`.
+A sub-page of the Domain Lenses workspace (the nav keeps "Domain Lenses & Ask AI" current). Reached by a "Pack rules" secondary button on the lenses page; the page has "Back to Domain Lenses". It explains, to a judge, exactly what each pack tells the model to look for and what it will never claim. Data from the existing `GET /api/domain-packs` and `GET /api/domain-packs/{id}`, plus two read-only endpoints added in this block: `GET /api/ask/intents` and `GET /api/vision/rules` (road users and thresholds; see DECISIONS.md, 19 Dec).
 
 **Honesty first.** The design's sample content cannot be shown: there is no per-class minimum confidence (thresholds are global), no severity or priority (CORE §2 rule 10), no SLA or dispatch codes, and the intents `dispatch_triage`, `sla_summary`, `corridor_cluster` do not exist. The Severity column, the Priority/Urgent pills and the red Emergency icon are dropped.
 

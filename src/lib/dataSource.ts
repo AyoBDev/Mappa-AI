@@ -3,6 +3,7 @@
  * (read-only, replaying an exported session) without touching any page.
  */
 import type {
+  AskIntentExample,
   AskRequest,
   AskResponse,
   DomainName,
@@ -14,6 +15,7 @@ import type {
   ObservationQuery,
   ReviewRequest,
   ReviewResult,
+  VisionRules,
 } from "./schemas";
 
 export interface DataSource {
@@ -25,5 +27,9 @@ export interface DataSource {
   listDomainPacks(): Promise<DomainPackSummary[]>;
   getDomainPack(id: string): Promise<DomainPack>;
   ask(request: AskRequest): Promise<AskResponse>;
+  /** The questions Ask understands, one example each (read-only reference data). */
+  listAskIntents(): Promise<AskIntentExample[]>;
+  /** The model, thresholds and road-user prompts every pack shares (read-only reference data). */
+  getVisionRules(): Promise<VisionRules>;
   evidenceUrl(evidenceId: string): string;
 }

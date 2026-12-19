@@ -1,6 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { WHOLE_FRAME } from "@/features/vision/AIViewPanel";
+import { WHOLE_FRAME } from "@/features/live/captureTarget";
 import type { AnalysedFrame } from "@/features/vision/useLiveVision";
 import { makeDetection, makeInferenceResult } from "@/test/fakeVision";
 import { useHeldFrame } from "./useHeldFrame";

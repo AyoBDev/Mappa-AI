@@ -19,6 +19,8 @@ export function makeFakeDataSource(overrides: Partial<DataSource> = {}): FakeDat
     listDomainPacks: async () => [{ id: "government", name: "Government / Infrastructure", version: "1.1.0", promptCount: 2 }],
     getDomainPack: async () => makePack(),
     ask: async () => ({ answer: "ok", intent: "session_summary", observationIds: [], inferenceIds: [], limitations: [] }),
+    listAskIntents: async () => [{ intent: "needs_review", example: "Which observations need review?" }],
+    getVisionRules: async () => ({ modelId: "example-model", boxThreshold: 0.3, textThreshold: 0.25, roadUsers: [] }),
     evidenceUrl: (evidenceId) => `/api/evidence/${evidenceId}`,
     ...overrides,
   };

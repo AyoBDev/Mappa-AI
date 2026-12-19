@@ -5,8 +5,12 @@ export const SAVED_NOTICE = "Saved · needs review";
 const NOT_SAVED_PREFIX = "Not saved: ";
 const UNKNOWN_REASON = "something went wrong.";
 
-interface CaptureOptions {
+/** What saving needs from outside: tests pass a fake, the app saves through the API. */
+export interface CaptureDeps {
   capture: (target: CaptureTarget, context: CaptureContext) => Promise<CreatedObservation>;
+}
+
+interface CaptureOptions extends CaptureDeps {
   /** Called only after the server confirmed the save, so a pin never exists for an unsaved observation. */
   onSaved: (observationId: string) => void;
 }

@@ -1,5 +1,5 @@
 import { Info, Search } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Button, Card, CardTitle, Caption } from "@/components/ui";
 import { DOMAIN_TABS } from "@/features/domains/DomainTabs";
 import { useDataSource } from "@/lib/DataSourceProvider";
@@ -24,10 +24,14 @@ interface AskMappaCardProps {
   sessionId?: string;
   selectedObservationId?: string;
   onOpenObservation: (id: string) => void;
+  /** A question sent from another screen: asked once, as soon as the card shows. */
+  initialQuestion?: string;
+  /** Called after the initial question was asked, so the sender can clear it. */
+  onInitialQuestionAsked?: () => void;
   className?: string;
 }
 
-export function AskMappaCard({ domain, sessionId, selectedObservationId, onOpenObservation, className }: AskMappaCardProps) {
+export function AskMappaCard({ domain, sessionId, selectedObservationId, onOpenObservation, initialQuestion, onInitialQuestionAsked, className }: AskMappaCardProps) {
   const source = useDataSource();
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
@@ -46,6 +50,15 @@ export function AskMappaCard({ domain, sessionId, selectedObservationId, onOpenO
       setBusy(false);
     }
   }
+
+  const askedInitialQuestion = useRef<string | null>(null);
+  useEffect(() => {
+    if (!initialQuestion || askedInitialQuestion.current === initialQuestion) return;
+    askedInitialQuestion.current = initialQuestion;
+    void ask(initialQuestion).then(() => onInitialQuestionAsked?.());
+    // Only a new initial question triggers this; `ask` reads the props of the render that started it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialQuestion]);
 
   async function submitDraft(event: FormEvent) {
     event.preventDefault();
