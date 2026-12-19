@@ -17,8 +17,8 @@ function analysedFrame(overrides: Partial<AnalysedFrame> = {}): AnalysedFrame {
     result: makeInferenceResult({
       inferenceMs: 640,
       detections: [
-        makeDetection({ detectionId: "det-pothole", label: "possible pothole", score: 0.43 }),
-        makeDetection({ detectionId: "det-road", label: "road (unclassified)", score: 0.44, bbox: { x: 0, y: 0.5, width: 1, height: 0.5 } }),
+        makeDetection({ detectionId: "det-pothole", label: "possible pothole", classKey: "pothole_key", score: 0.43 }),
+        makeDetection({ detectionId: "det-road", label: "road (unclassified)", classKey: "road_key", score: 0.44, bbox: { x: 0, y: 0.5, width: 1, height: 0.5 } }),
       ],
     }),
     analysedAt: NOW - 2_400,
@@ -52,18 +52,24 @@ beforeEach(() => stubElementSize(640, 360));
 afterEach(() => vi.unstubAllGlobals());
 
 describe("LiveStage with an analysed frame", () => {
+  it("names each box by the model's class key, and shows the inference id and timing on the chip", () => {
+    setup({ frame: analysedFrame({ result: makeInferenceResult({ inferenceId: "inf-8821abcdef", inferenceMs: 42, detections: [makeDetection({ classKey: "pothole_key" })] }) }) });
+    expect(screen.getByText(/pothole_key · 0\.42/)).toBeInTheDocument();
+    expect(screen.getByText(/INF-8821ABCD · 42 ms/)).toBeInTheDocument();
+  });
+
   it("shows the analysed frame on the stage with the model's boxes drawn on it", () => {
     setup();
     const stage = screen.getByTestId("live-stage");
     expect(within(stage).getByRole("img", { name: "Analysed frame" })).toHaveAttribute("src", "blob:analysed");
-    expect(within(stage).getByRole("button", { name: "possible pothole, model score 0.43" })).toBeInTheDocument();
-    expect(within(stage).getByRole("button", { name: "road (unclassified), model score 0.44" })).toBeInTheDocument();
+    expect(within(stage).getByRole("button", { name: "pothole_key, model score 0.43" })).toBeInTheDocument();
+    expect(within(stage).getByRole("button", { name: "road_key, model score 0.44" })).toBeInTheDocument();
   });
 
   it("labels each box with the app's honest label and score, never a class key", () => {
     setup();
     const stage = screen.getByTestId("live-stage");
-    expect(within(stage).getByText("possible pothole · 0.43")).toBeInTheDocument();
+    expect(within(stage).getByText("pothole_key · 0.43")).toBeInTheDocument();
     expect(stage).not.toHaveTextContent("road_pothole");
   });
 
@@ -92,19 +98,19 @@ describe("LiveStage with an analysed frame", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "AI frame" }));
     expect(screen.getByTestId("live-inset")).toContainElement(video);
-    expect(screen.getByRole("button", { name: /possible pothole, model score/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /pothole_key, model score/ })).toBeInTheDocument();
   });
 
   it("selects a detection when its box is clicked", () => {
     const { onSelect } = setup();
-    fireEvent.click(screen.getByRole("button", { name: "possible pothole, model score 0.43" }));
+    fireEvent.click(screen.getByRole("button", { name: "pothole_key, model score 0.43" }));
     expect(onSelect).toHaveBeenCalledWith("det-pothole");
   });
 
   it("marks the selected box as pressed", () => {
     setup({ selectedId: "det-pothole" });
-    expect(screen.getByRole("button", { name: "possible pothole, model score 0.43" })).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByRole("button", { name: "road (unclassified), model score 0.44" })).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByRole("button", { name: "pothole_key, model score 0.43" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "road_key, model score 0.44" })).toHaveAttribute("aria-pressed", "false");
   });
 
   it("says plainly when the model found nothing, never that the scene is safe", () => {
@@ -118,7 +124,7 @@ describe("LiveStage overlay chips", () => {
   it("shows the session code and device, and the real inference time and age", () => {
     setup();
     expect(screen.getByText("SESSION 123456 · Galaxy test")).toBeInTheDocument();
-    expect(screen.getByText("AI · 640 ms · analysed 2.4 s ago")).toBeInTheDocument();
+    expect(screen.getByText("INF-1 · 640 ms · analysed 2.4 s ago")).toBeInTheDocument();
   });
 
   it("leaves the code out when it is not known, and never makes one up", () => {

@@ -13,21 +13,21 @@ afterEach(() => {
   fakeMap.reset();
 });
 
-const POTHOLE = makeDetection({ detectionId: "det-pothole", label: "possible pothole", score: 0.43 });
-const PERSON = makeDetection({ detectionId: "det-person", label: "person", score: 0.78, bbox: { x: 0.1, y: 0.1, width: 0.2, height: 0.5 } });
+const POTHOLE = makeDetection({ detectionId: "det-pothole", label: "possible pothole", classKey: "pothole_key", score: 0.43 });
+const PERSON = makeDetection({ detectionId: "det-person", label: "person", classKey: "person_key", score: 0.78, bbox: { x: 0.1, y: 0.1, width: 0.2, height: 0.5 } });
 const TWO_DETECTIONS = makeInferenceResult({ inferenceId: "inf-9", inferenceMs: 640, detections: [POTHOLE, PERSON] });
 
 /** Everything the founder's design shows as sample values. None of it is a fact about this app. */
-const DESIGN_SAMPLE_VALUES = ["YOLO", "cuda", "MAP-492", "Pixel 8", "battery", "OBS-1043", "Ahmadu Bello", "Lagos", "road_pothole", "utility_pole", "storm_drain", "Overhead span", "Curbside runoff", "Infer Frame", "INF-8821", "6.4281", "3.4219"];
+const DESIGN_SAMPLE_VALUES = ["YOLO", "cuda", "MAP-492", "Pixel 8", "battery", "OBS-1043", "Ahmadu Bello", "Lagos", "road_pothole", "utility_pole", "storm_drain", "Overhead span", "Curbside runoff", "INF-8821", "6.4281", "3.4219"];
 
 describe("Live Capture with no phone", () => {
-  it("shows Connect phone and Use prerecorded clip where the design had Infer Frame", async () => {
+  it("shows Connect phone, Use prerecorded clip and a disabled Infer frame button", async () => {
     const page = setupLiveCommand();
     await page.pass(0);
     expect(screen.getByRole("heading", { level: 1, name: "Live Field Stream" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Connect phone" })).toBeEnabled();
     expect(screen.getByRole("button", { name: "Use prerecorded clip" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Infer Frame/i })).toBeNull();
+    expect(screen.getByRole("button", { name: "Infer frame" })).toBeDisabled();
   });
 
   it("shows the honest offline pills and never LIVE", async () => {
@@ -79,7 +79,7 @@ describe("Live Capture with a live stream", () => {
     const stage = screen.getByTestId("live-stage");
     expect(within(stage).getByRole("img", { name: "Analysed frame" })).toHaveAttribute("src", "blob:analysed");
     expect(screen.getByText("SESSION 123456 · Galaxy test")).toBeInTheDocument();
-    expect(screen.getByText(/^AI · 640 ms · analysed \d\.\d s ago$/)).toBeInTheDocument();
+    expect(screen.getByText(/^INF-9 · 640 ms · analysed \d\.\d s ago$/)).toBeInTheDocument();
     expect(within(screen.getByTestId("live-inset")).getByRole("status")).toHaveTextContent("LIVE");
     expect(screen.getByRole("status", { name: "Stream: LIVE" })).toBeInTheDocument();
   });
@@ -108,7 +108,16 @@ describe("Live Capture with a live stream", () => {
     await page.goLive();
     const strip = screen.getByRole("list", { name: "Detections on the analysed frame" });
     const items = within(strip).getAllByRole("button");
-    expect(items.map((item) => item.querySelector("span")?.textContent)).toEqual(["Whole frame", "person", "possible pothole"]);
+    expect(items.map((item) => item.querySelector(".type-body")?.textContent)).toEqual(["Whole frame", "person_key", "pothole_key"]);
+  });
+
+  it("analyses a frame at once when Infer frame is pressed, and lets go of a held frame", async () => {
+    const page = setupLiveCommand({ result: TWO_DETECTIONS });
+    await page.goLive();
+    const before = vi.mocked(page.visionDeps.inferFrame).mock.calls.length;
+    fireEvent.click(screen.getByRole("button", { name: "Infer frame" }));
+    await page.pass(0);
+    expect(vi.mocked(page.visionDeps.inferFrame).mock.calls.length).toBe(before + 1);
   });
 
   it("selects the box when its strip item is clicked, and the strip item when the box is clicked", async () => {
@@ -116,12 +125,12 @@ describe("Live Capture with a live stream", () => {
     await page.goLive();
     const strip = screen.getByRole("list", { name: "Detections on the analysed frame" });
 
-    fireEvent.click(within(strip).getByRole("button", { name: /^possible pothole/ }));
-    expect(screen.getByRole("button", { name: "possible pothole, model score 0.43" })).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(within(strip).getByRole("button", { name: /^pothole_key/ }));
+    expect(screen.getByRole("button", { name: "pothole_key, model score 0.43" })).toHaveAttribute("aria-pressed", "true");
 
-    fireEvent.click(screen.getByRole("button", { name: "person, model score 0.78" }));
-    expect(within(strip).getByRole("button", { name: /^person/ })).toHaveAttribute("aria-pressed", "true");
-    expect(within(strip).getByRole("button", { name: /^possible pothole/ })).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(screen.getByRole("button", { name: "person_key, model score 0.78" }));
+    expect(within(strip).getByRole("button", { name: /^person_key/ })).toHaveAttribute("aria-pressed", "true");
+    expect(within(strip).getByRole("button", { name: /^pothole_key/ })).toHaveAttribute("aria-pressed", "false");
   });
 
   it("shows six detections and +N more for the rest", async () => {
@@ -177,14 +186,14 @@ describe("Live Capture save observation", () => {
     const page = setupLiveCommand({ result: TWO_DETECTIONS });
     await page.goLive();
     expect(screen.getByText("Whole frame", { selector: "header span" })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "possible pothole, model score 0.43" }));
+    fireEvent.click(screen.getByRole("button", { name: "pothole_key, model score 0.43" }));
     expect(screen.getByText("possible pothole · 0.43", { selector: "header span" })).toBeInTheDocument();
   });
 
   it("holds the analysed frame while a detection is selected, and resumes on request", async () => {
     const page = setupLiveCommand({ result: TWO_DETECTIONS });
     await page.goLive();
-    fireEvent.click(screen.getByRole("button", { name: "possible pothole, model score 0.43" }));
+    fireEvent.click(screen.getByRole("button", { name: "pothole_key, model score 0.43" }));
     expect(screen.getByText(/Holding this frame/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Resume live analysis" }));
     expect(screen.queryByText(/Holding this frame/)).toBeNull();
@@ -193,7 +202,7 @@ describe("Live Capture save observation", () => {
   it("saves the selected detection from the analysed frame, with the note, and shows the banner", async () => {
     const page = setupLiveCommand({ result: TWO_DETECTIONS, withGps: true });
     await page.goLive();
-    fireEvent.click(screen.getByRole("button", { name: "possible pothole, model score 0.43" }));
+    fireEvent.click(screen.getByRole("button", { name: "pothole_key, model score 0.43" }));
     fireEvent.change(screen.getByRole("textbox", { name: /Field note/ }), { target: { value: "Water in the hole" } });
     fireEvent.click(saveButton());
     await page.pass(0);

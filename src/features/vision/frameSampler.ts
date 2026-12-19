@@ -29,6 +29,8 @@ export interface FrameSamplerOptions {
 }
 
 export interface FrameSampler {
+  /** Analyses a frame right now instead of waiting for the interval. Ignored while one is in flight. */
+  sampleNow(): void;
   start(): void;
   stop(): void;
 }
@@ -69,6 +71,7 @@ export function createFrameSampler(options: FrameSamplerOptions): FrameSampler {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let running = false;
   let lastSendAt = 0;
+  let inFlight = false;
 
   function scheduleNext() {
     if (!running) return;
@@ -78,6 +81,7 @@ export function createFrameSampler(options: FrameSamplerOptions): FrameSampler {
   }
 
   async function sampleOnce() {
+    inFlight = true;
     lastSendAt = Date.now();
     try {
       const element = options.getFrameElement();
@@ -94,11 +98,17 @@ export function createFrameSampler(options: FrameSamplerOptions): FrameSampler {
     } catch (error) {
       if (running) options.onError(error);
     } finally {
+      inFlight = false;
       scheduleNext();
     }
   }
 
   return {
+    sampleNow() {
+      if (!running || inFlight) return;
+      clearTimeout(timer);
+      void sampleOnce();
+    },
     start() {
       if (running) return;
       running = true;

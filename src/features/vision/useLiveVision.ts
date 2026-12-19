@@ -3,7 +3,7 @@ import { config } from "@/config";
 import type { VideoSource } from "@/features/stream/videoSource";
 import { ApiError, getHealth } from "@/lib/api";
 import type { HealthResponse, InferenceResult } from "@/lib/schemas";
-import { createFrameSampler, type EncodedFrame, type FrameElement, type SampledResult } from "./frameSampler";
+import { createFrameSampler, type EncodedFrame, type FrameSampler, type FrameElement, type SampledResult } from "./frameSampler";
 import { inferFrame, type InferRequest } from "./inferClient";
 
 export type AIStatus = "loading" | "ready" | "offline" | "error" | "not_configured";
@@ -66,6 +66,8 @@ export interface LiveVision {
   /** Newest first. */
   events: TimelineEvent[];
   retry: () => void;
+  /** Analyses a frame now instead of at the next interval. Does nothing when no video is flowing. */
+  analyseNow: () => void;
 }
 
 export const MAX_TIMELINE_EVENTS = 50;
@@ -130,6 +132,7 @@ export function useLiveVision(options: LiveVisionOptions): LiveVision {
   const latest = useRef(options);
   latest.current = options;
   const shownUrl = useRef<string | null>(null);
+  const samplerRef = useRef<FrameSampler | null>(null);
 
   const checkHealth = useCallback(async () => {
     try {
@@ -201,7 +204,11 @@ export function useLiveVision(options: LiveVisionOptions): LiveVision {
       onError: (error) => setOutcome(error instanceof ApiError && error.code === MODEL_LOADING_CODE ? "loading" : "failed"),
     });
     sampler.start();
-    return () => sampler.stop();
+    samplerRef.current = sampler;
+    return () => {
+      sampler.stop();
+      samplerRef.current = null;
+    };
   }, [enabled, source, deps, showResult]);
 
   useEffect(
@@ -217,7 +224,10 @@ export function useLiveVision(options: LiveVisionOptions): LiveVision {
     void checkHealth();
   }, [checkHealth]);
 
+  const analyseNow = useCallback(() => samplerRef.current?.sampleNow(), []);
+
   return {
+    analyseNow,
     status: deriveStatus(healthReport, outcome),
     reason: healthReport.reason,
     health,

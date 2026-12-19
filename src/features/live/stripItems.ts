@@ -7,6 +7,8 @@ export interface StripItem {
   /** The detection id, used to select the box and the strip item together. */
   id: string;
   label: string;
+  /** The model's own class name, shown as the card title. */
+  classKey: string;
   /** `DET-1` is the best-scoring detection on the analysed frame. */
   name: string;
   scoreText: string;
@@ -24,6 +26,7 @@ export function buildDetectionStrip(detections: readonly Detection[]): Detection
   const items = ranked.slice(0, MAX_STRIP_ITEMS).map((detection, index) => ({
     id: detection.detectionId,
     label: detection.label,
+    classKey: detection.classKey,
     name: `DET-${index + 1}`,
     scoreText: `score ${detection.score.toFixed(SCORE_DECIMALS)}`,
   }));

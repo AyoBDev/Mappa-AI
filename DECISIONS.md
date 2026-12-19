@@ -159,3 +159,9 @@ One entry per decision: date, block, what, why.
 - **Left out on purpose (honesty rules):** Battery (the app does not collect it); the `Field Pixel 8` chip (the phone does not know its own model); `720p · 30 fps` (we show the real resolution the camera reports, "Sending 1280 × 720"); Flip camera (not built); "WS Relay fallback ready" and "X-Phone-Secret active" (the relay is not built and the secret is internal).
 - **Added:** heading shows degrees plus a compass point (`142° SE`) or a dash; accuracy shows `±N m` or a dash. All three values come from the phone's own GPS fix.
 - **Kept:** "Camera is on/paused" text, the Stream and GPS status pills, and the button names Pause, Resume, Stop, Try again, so existing behaviour tests still hold.
+
+## 2026-12-19 Live Capture: founder overrides of the U2 spec
+- **Infer frame button added** (spec said none). It analyses a frame right now (`sampleNow` on the sampler, `analyseNow` on `useLiveVision`) and lets go of a held frame so the new result shows. The loop still runs on its own; the button is disabled until a phone or clip is connected. Never more than one request in flight: a press during an analysis is ignored.
+- **Class keys on boxes and strip cards** (spec said readable labels only). Boxes read `<classKey> · <score>`; strip cards are titled by the class key with `DET-n · <readable label>` under it and the model score on the right. Readable labels stay on the Save card badge, the timeline and the lenses banner. The score stays a decimal ("score 0.43"), not a percent, because it is a model score and not a probability (CORE section 2).
+- **Stage chip** now reads `INF-<first 8 of the real inference id> · <ms> ms · analysed <s> s ago`. The real stream fps was already beside the stream pill (`WebRTC · N fps`).
+- **Strip layout:** three cards across, rounded like the design, score on the right.

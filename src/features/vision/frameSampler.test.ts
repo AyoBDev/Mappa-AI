@@ -72,6 +72,39 @@ describe("createFrameSampler", () => {
     sampler.stop();
   });
 
+  it("analyses a frame at once when asked, without waiting for the interval", async () => {
+    const { sampler, inference } = setup();
+    sampler.start();
+
+    sampler.sampleNow();
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(inference.infer).toHaveBeenCalledTimes(1);
+    sampler.stop();
+  });
+
+  it("ignores an immediate request while a frame is already being analysed", async () => {
+    const { sampler, inference } = setup();
+    sampler.start();
+    sampler.sampleNow();
+    await vi.advanceTimersByTimeAsync(0);
+
+    sampler.sampleNow();
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(inference.infer).toHaveBeenCalledTimes(1);
+    sampler.stop();
+  });
+
+  it("ignores an immediate request when it is not running", async () => {
+    const { sampler, inference } = setup();
+
+    sampler.sampleNow();
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(inference.infer).not.toHaveBeenCalled();
+  });
+
   it("does nothing before start()", async () => {
     const { inference } = setup();
 

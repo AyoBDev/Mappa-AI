@@ -209,6 +209,16 @@ describe("useLiveVision analysis", () => {
     expect(hook.current.latencyMs).toBe(812);
   });
 
+  it("analyses a frame straight away when analyseNow is called", async () => {
+    const { result: hook, deps } = setup();
+
+    act(() => hook.current.analyseNow());
+    await tick(0);
+
+    expect(deps.inferFrame).toHaveBeenCalledTimes(1);
+    expect(hook.current.frame).not.toBeNull();
+  });
+
   it("sends the active domain and the session id with each frame", async () => {
     const { deps } = setup();
 

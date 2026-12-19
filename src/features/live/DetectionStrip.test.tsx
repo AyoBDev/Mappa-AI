@@ -5,9 +5,9 @@ import { makeDetection } from "@/test/fakeVision";
 import { DetectionStrip } from "./DetectionStrip";
 
 const DETECTIONS = [
-  makeDetection({ detectionId: "a", label: "possible pothole", score: 0.43 }),
-  makeDetection({ detectionId: "b", label: "person", score: 0.78 }),
-  makeDetection({ detectionId: "c", label: "road (unclassified)", score: 0.44 }),
+  makeDetection({ detectionId: "a", label: "possible pothole", classKey: "pothole_key", score: 0.43 }),
+  makeDetection({ detectionId: "b", label: "person", classKey: "person_key", score: 0.78 }),
+  makeDetection({ detectionId: "c", label: "road (unclassified)", classKey: "road_key", score: 0.44 }),
 ];
 
 function setup(selectedId = WHOLE_FRAME, detections = DETECTIONS) {
@@ -22,9 +22,9 @@ describe("DetectionStrip", () => {
     const { items } = setup();
     expect(items.map((item) => item.textContent)).toEqual([
       "Whole frameThe full analysed frameSelected for evidence",
-      "personDET-1 · score 0.78",
-      "road (unclassified)DET-2 · score 0.44",
-      "possible potholeDET-3 · score 0.43",
+      "person_keyDET-1 · personscore 0.78",
+      "road_keyDET-2 · road (unclassified)score 0.44",
+      "pothole_keyDET-3 · possible potholescore 0.43",
     ]);
   });
 

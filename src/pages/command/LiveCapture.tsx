@@ -1,3 +1,4 @@
+import { ScanLine } from "lucide-react";
 import { useState } from "react";
 import { Button, LabelTag, StatusPill } from "@/components/ui";
 import { DOMAIN_TABS } from "@/features/domains/DomainTabs";
@@ -170,6 +171,11 @@ export default function LiveCapture() {
   }
 
   const connected = phone.phase === "connected";
+  /** Analyse right now, and let go of a held frame so the new result shows. */
+  function inferNow() {
+    held.release();
+    vision.analyseNow();
+  }
   const transport = phone.source ? transportChipText(phone.source.kind, phone.framesPerSecond) : null;
 
   return (
@@ -188,6 +194,10 @@ export default function LiveCapture() {
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <DomainSelect value={domain} onChange={setDomain} />
+              <Button variant="primary" disabled={!connected} onClick={inferNow}>
+                <ScanLine aria-hidden strokeWidth={2} className="size-4" />
+                Infer frame
+              </Button>
               {!connected && (
                 <>
                   <Button disabled={isSessionBusy(phone)} onClick={phone.connect}>

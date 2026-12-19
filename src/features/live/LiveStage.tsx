@@ -12,12 +12,18 @@ const WAITING_MESSAGE = "Waiting for the first analysed frame…";
 const MS_PER_SECOND = 1_000;
 const SCORE_DECIMALS = 2;
 const AGE_DECIMALS = 1;
+const INFERENCE_ID_CHARS = 8;
 const VIDEO_CLASS = "size-full object-contain";
 
 type StageView = "ai" | "live";
 
 function scoreText(detection: Detection): string {
   return detection.score.toFixed(SCORE_DECIMALS);
+}
+
+/** "inf-8821abcd-…" becomes "INF-8821ABCD": enough to tell analysed frames apart. */
+function shortInferenceId(inferenceId: string): string {
+  return `INF-${inferenceId.replace(/^inf[-_]/i, "").slice(0, INFERENCE_ID_CHARS).toUpperCase()}`;
 }
 
 function boxFor(detection: Detection, frame: AnalysedFrame, width: number, height: number): CanvasBox | null {
@@ -42,7 +48,7 @@ function DetectionBox({ detection, box, selected, onSelect }: { detection: Detec
   return (
     <button
       type="button"
-      aria-label={`${detection.label}, model score ${scoreText(detection)}`}
+      aria-label={`${detection.classKey}, model score ${scoreText(detection)}`}
       aria-pressed={selected}
       onClick={() => onSelect(detection.detectionId)}
       style={{ left: box.x, top: box.y, width: box.width, height: box.height }}
@@ -58,7 +64,7 @@ function DetectionBox({ detection, box, selected, onSelect }: { detection: Detec
           selected ? "bg-lime text-navy" : "bg-navy text-paper",
         )}
       >
-        {detection.label} · {scoreText(detection)}
+        {detection.classKey} · {scoreText(detection)}
       </span>
     </button>
   );
@@ -122,7 +128,7 @@ export function LiveStage({ frame, held, selectedId, onSelect, onResume, videoEl
         <Chip>{sessionCode ? `SESSION ${sessionCode} · ${deviceName}` : `SESSION · ${deviceName}`}</Chip>
         {frame && (
           <Chip>
-            AI · {frame.result.inferenceMs} ms · analysed {ageSeconds.toFixed(AGE_DECIMALS)} s ago
+            {shortInferenceId(frame.result.inferenceId)} · {frame.result.inferenceMs} ms · analysed {ageSeconds.toFixed(AGE_DECIMALS)} s ago
           </Chip>
         )}
       </div>

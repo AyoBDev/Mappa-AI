@@ -5,20 +5,23 @@ import { buildDetectionStrip } from "./stripItems";
 
 const SELECTED_TEXT = "Selected for evidence";
 
-function StripButton({ selected, onClick, title, detail }: { selected: boolean; onClick: () => void; title: string; detail: string }) {
+function StripButton({ selected, onClick, title, detail, score }: { selected: boolean; onClick: () => void; title: string; detail: string; score?: string }) {
   return (
     <button
       type="button"
       aria-pressed={selected}
       onClick={onClick}
       className={cn(
-        "flex min-w-40 flex-col items-start rounded-sm border px-3 py-2 text-left transition-colors duration-100",
-        selected ? "border-navy bg-lime text-navy" : "border-transparent bg-mist text-navy hover:border-navy",
+        "flex h-full w-full items-start justify-between gap-3 rounded-card border px-4 py-3 text-left transition-colors duration-100",
+        selected ? "border-navy bg-lime text-navy" : "border-line bg-mist text-navy hover:border-navy",
       )}
     >
-      <span className="type-body font-bold">{title}</span>
-      <span className="type-mono">{detail}</span>
-      {selected && <span className="type-caption font-bold">{SELECTED_TEXT}</span>}
+      <span className="flex min-w-0 flex-col">
+        <span className="type-body font-bold break-words">{title}</span>
+        <span className="type-mono break-words">{detail}</span>
+        {selected && <span className="type-caption font-bold">{SELECTED_TEXT}</span>}
+      </span>
+      {score && <span className="type-mono shrink-0 font-bold">{score}</span>}
     </button>
   );
 }
@@ -37,7 +40,7 @@ interface DetectionStripProps {
 export function DetectionStrip({ detections, selectedId, onSelect }: DetectionStripProps) {
   const { items, hiddenCount } = buildDetectionStrip(detections);
   return (
-    <ul aria-label="Detections on the analysed frame" className="flex flex-wrap items-stretch gap-2">
+    <ul aria-label="Detections on the analysed frame" className="grid grid-cols-1 gap-3 sm:grid-cols-3">
       <li>
         <StripButton
           selected={selectedId === WHOLE_FRAME}
@@ -51,8 +54,9 @@ export function DetectionStrip({ detections, selectedId, onSelect }: DetectionSt
           <StripButton
             selected={selectedId === item.id}
             onClick={() => onSelect(item.id)}
-            title={item.label}
-            detail={`${item.name} · ${item.scoreText}`}
+            title={item.classKey}
+            detail={`${item.name} · ${item.label}`}
+            score={item.scoreText}
           />
         </li>
       ))}

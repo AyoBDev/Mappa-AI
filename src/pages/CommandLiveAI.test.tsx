@@ -145,7 +145,7 @@ describe("Command live AI", () => {
       expect.objectContaining({ domainPackId: "government", captureSessionId: "s-1" }),
     );
     expect(screen.getByRole("img", { name: "Analysed frame" })).toHaveAttribute("src", "blob:analysed");
-    expect(screen.getByText("AI · 640 ms · analysed 0.0 s ago")).toBeInTheDocument();
+    expect(screen.getByText("INF-1 · 640 ms · analysed 0.0 s ago")).toBeInTheDocument();
     // Honesty rule 2: the model and device are on every AI result, not only in the header.
     expect(screen.getByText("Model grounding-dino-tiny · mps · scores are model scores, not probabilities")).toBeInTheDocument();
     expect(
