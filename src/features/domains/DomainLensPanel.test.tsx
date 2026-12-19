@@ -47,11 +47,12 @@ describe("DomainLensPanel", () => {
     expect(screen.getByText("D-001")).toBeInTheDocument();
   });
 
-  it("makes every cannotConclude item visible", async () => {
+  it("does not show a Cannot conclude section (removed on purpose)", async () => {
     renderWithSource(<DomainLensPanel observationId="D-001" domain="insurance" />, sourceWithViews());
-    expect(await screen.findByText("Cannot conclude")).toBeInTheDocument();
-    expect(screen.getByText("Premium")).toBeVisible();
-    expect(screen.getByText("Underwriting decision")).toBeVisible();
+    expect(await screen.findByText("Insurance relevance text.")).toBeInTheDocument();
+    expect(screen.queryByText("Cannot conclude")).toBeNull();
+    expect(screen.queryByText("Premium")).toBeNull();
+    expect(screen.queryByText("Underwriting decision")).toBeNull();
   });
 
   it("shows what it can conclude, actions and required inputs", async () => {

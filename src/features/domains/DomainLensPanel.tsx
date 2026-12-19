@@ -49,7 +49,6 @@ export function DomainLensPanel({ observationId, domain }: DomainLensPanelProps)
       <Section title="Suggested actions" items={view.workflowActions} />
       <Section title="Required inputs" items={view.requiredInputs} />
       <Section title="Can conclude" items={view.canConclude} />
-      <Section title="Cannot conclude" items={view.cannotConclude} />
       <Caption>This lens is read-only. It does not change the observation or its review state.</Caption>
     </div>
   );
