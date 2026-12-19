@@ -2,7 +2,7 @@
 
 Mappa turns a phone camera into evidence-backed observations on a map. A phone streams live video to a laptop, an open-vocabulary vision model analyses sampled frames, the operator saves one frame as an observation, a human reviews it, and the same observation is then read through four lenses: Government, Insurance, Telecom and Emergency.
 
-Everything runs on the laptop (web app, API, AI model, map tiles, video). The laptop and the capture phone join one Wi-Fi network or phone hotspot. No internet is needed at demo time, only for the one-time setup.
+Everything runs on the laptop (web app, API, AI model, map tiles, video). The laptop and the capture phone join one Wi-Fi router. At the demo the router runs with its internet (WAN) cable unplugged, so no internet is needed at demo time, only for the one-time setup.
 
 ## What it does
 
@@ -39,13 +39,37 @@ Node.js with npm, [uv](https://docs.astral.sh/uv/) (Python 3.12), [mkcert](https
 
 ### Start it
 
-1. Join the laptop and the phone to the same Wi-Fi or hotspot.
+1. Join the laptop and the phone to the same Wi-Fi router (see "Demo day on a router with no internet" below for the event).
 2. `./scripts/dev.sh` regenerates the certificate for the current LAN IP, then starts the API (`127.0.0.1:8000`, restarted automatically if it dies) and the web app (HTTPS, `0.0.0.0:5173`). `./scripts/dev.sh --check` only prints the URLs.
 3. Open `https://localhost:5173/demo` and press **Run test inference**. Every required row must say PASS.
 4. Open `https://localhost:5173/command`, press **Connect phone**, and scan the QR code with the phone. Hold the phone sideways.
-5. No phone video? Press **Use prerecorded clip** (labelled, not live).
+5. No phone video? Press **Use prerecorded clip** (labelled `PRERECORDED DEMO CLIP`, not live; the AI still runs live on it). It needs `public/demo/clip.mp4`.
 
 Hot reload is off by default so a restart cannot wipe a live session. Set `MAPPA_HOT_RELOAD=on` to get it back. Configuration is in `.env.example`.
+
+### Demo day on a router with no internet
+
+The founder brings their own Wi-Fi router, the one every test so far ran on (laptop and Samsung Galaxy S20 FE on `192.168.0.x`). There is no phone hotspot.
+
+- **Power.** Use the router's own adapter and an extension lead. Check there is a socket near the table before setting up.
+- **Internet off.** Unplug the router's WAN cable. It still gives out Wi-Fi addresses with no internet.
+- **The phone.** Turn mobile data off. When Android says the Wi-Fi has no internet, choose to stay connected. Turn off the Samsung setting that switches to mobile data automatically (look for "Switch to mobile data" or "Intelligent Wi-Fi" in the Wi-Fi settings). Otherwise the phone silently leaves the router and cannot reach the laptop.
+- **The laptop.** Join the router only, and stop it auto-joining the venue Wi-Fi.
+- **IP and certificate.** `./scripts/dev.sh` regenerates the certificate if the router gives the laptop a new address. The phone already trusts the mkcert root CA, so it does not need trusting again. Optionally reserve the laptop's address in the router's admin page so it never changes.
+- **Busy venue radio.** Use the router's 5 GHz network if it has one, and keep the phone within a few metres.
+- **Warm-up.** Run `./scripts/dev.sh` at least 10 minutes before. Open `/demo` and check every required row says PASS, then press **Run test inference** once.
+- **Rehearse at home like the venue.** Unplugging the router's WAN cable is the real test, not just turning the laptop's Wi-Fi off.
+
+The 4-minute demo script and the backups (the labelled prerecorded clip; `AI VISION OFFLINE` and seed data if the model fails) are in [`docs/build/blocks/H-rehearsal-recording.md`](docs/build/blocks/H-rehearsal-recording.md).
+
+### Recording checklist
+
+- Record the screen with Cmd+Shift+5 (Record Entire Screen), 3 to 5 minutes, the best full run. Add 5 seconds of the phone in hand, filmed with another phone. Show the AI timing line on screen at least once.
+- Say what is live (phone video, AI on the laptop, capture, review) and what is synthetic (the seed records). If the clip was the source, say so.
+- **Only photos you own may appear.** The files in `public/demo/photos/` are web images used for local testing. Before recording, that folder must hold only your own photos, or the `D-00x` seed photos must be removed so the seed records show their placeholders. Then press **Reset demo data** on `/demo` (tick "Also delete my live captures").
+- The seed photo blur only covers fixed areas of one photo (`PRIVACY_BLUR_REGIONS` in `server/app/seed.py`), so no seed photo you add may show people or number plates.
+- `public/demo/clip.mp4` does not exist yet. Recording your own clip is a task for you before the rehearsal, and the clip backup only works once it exists.
+- Before keeping the recording: no faces, number plates, house numbers, notifications or personal tabs visible. Re-record or blur.
 
 ### Tests
 
@@ -67,7 +91,7 @@ cd server && uv run pytest # API, services, WebSocket handlers (real model test 
 
 ## Troubleshooting
 
-- **Page will not load on the phone:** the hotspot may isolate clients, or the IP changed. Re-run `./scripts/dev.sh` and rescan.
+- **Page will not load on the phone:** the router may isolate clients (client or AP isolation), the phone may have left the router for mobile data (see the demo-day phone settings), or the laptop's IP changed. Re-run `./scripts/dev.sh` and rescan.
 - **Camera will not open:** the phone does not trust the certificate. Repeat setup step 4 and check the `/demo` certificate row.
 - **No video:** reload both pages, press Connect phone again, or use the prerecorded clip.
 - **No GPS indoors:** the Save observation card on Live Capture shows Manual lat and Manual lon fields; typed coordinates are labelled `MANUAL LOCATION`, and empty fields save with no location.
@@ -78,7 +102,7 @@ cd server && uv run pytest # API, services, WebSocket handlers (real model test 
 - **The reviewer guard is not real authentication.** Reviewer routes accept only requests whose original client is the laptop itself; phone routes need the pairing token or phone secret. Hackathon grade.
 - Model scores are not probabilities. Missed and false detections are normal (`grounding-dino-tiny`, box threshold 0.30, text threshold 0.25).
 - People and vehicles are detected as present only. Nothing identifies a person or reads a plate, and every `person` box is blurred in saved evidence.
-- Tested on one Android phone (Chrome) over a router. The demo hotspot run is still open; see [`docs/build/MANUAL-CHECKS.md`](docs/build/MANUAL-CHECKS.md).
+- Tested on one Android phone (Chrome) over a router. The run at the venue, with the router's WAN cable unplugged, is still open; see [`docs/build/MANUAL-CHECKS.md`](docs/build/MANUAL-CHECKS.md).
 - No audio, no raw video storage: only frames the operator saves.
 
 ## Architecture

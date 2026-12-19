@@ -35,7 +35,7 @@ Open both links in a private window on a laptop and on a phone, signed out of ev
 - Showcase loads, banner visible, observation opens with its evidence and real boxes, all four lenses switch, signal-quality question answers "No" with IDs.
 
 ## I5. Submission text (fill in and paste)
-> **Demo (recording):** <link>. Real phone camera streamed to a laptop over a local hotspot; AI inference (Grounding DINO tiny) runs on the laptop. The system runs offline, so it is not hosted live.
+> **Demo (recording):** <link>. Real phone camera streamed to a laptop over a local Wi-Fi router with its internet cable unplugged; AI inference (Grounding DINO tiny) runs on the laptop. The system runs offline, so it is not hosted live.
 > **Interactive showcase (read-only, no sign-in):** <link>. Replays the real session from the recording; synthetic demo records are labelled.
 > **Code:** <repo link, if submitting one>.
 

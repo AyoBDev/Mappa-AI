@@ -5,7 +5,7 @@ Repo: `/Users/ayob/Documents/Kwara AI`. Work only in the worktree `worktrees/map
 
 **Goal:** Phone camera → live video on laptop → real AI boxes on sampled frames → save one as an evidence-backed observation on a map → human review → same observation seen through 4 domain lenses (Government, Insurance, Telecom, Emergency).
 
-**Local-first:** at demo time the laptop and capture phone join a phone hotspot. Everything runs on the laptop: web app, API, AI model, map tiles, video. No internet at demo time. Internet is needed only for downloads (Block 0) and submission (Block I).
+**Local-first:** at demo time the laptop and capture phone join the founder's own Wi-Fi router, with its internet (WAN) cable unplugged (founder decision, 19 Dec 2026). Everything runs on the laptop: web app, API, AI model, map tiles, video. No internet at demo time. Internet is needed only for downloads (Block 0) and submission (Block I).
 
 **Submission:** the hackathon needs a link that opens without signing in. The live system cannot be hosted, so submit (1) a recording link of a real run (required) and (2) a static read-only showcase link replaying one real exported session (recommended).
 
@@ -67,7 +67,7 @@ Every block except 0 (downloads) and A (throwaway spikes) is built test-first. E
 5. `LIVE` only when frames are actually arriving (video frame callback within the last 2 s).
 6. Seed data is marked `DEMO / SYNTHETIC` everywhere (list, map marker, detail). Seed coordinates are labelled synthetic.
 7. Manual location is labelled `MANUAL LOCATION`. Never fabricate GPS.
-8. Fallback video is labelled `DEMO FALLBACK: FRAME RELAY` or `PRERECORDED DEMO CLIP` for as long as it is on screen.
+8. Fallback video is labelled `PRERECORDED DEMO CLIP` for as long as it is on screen. (The frame-relay fallback and its `DEMO FALLBACK: FRAME RELAY` label were never built; decision of 19 Dec 2026.)
 9. No audio. No raw video storage: only frames the operator saves.
    **People and vehicles (founder decision, 18 Dec 2026):** the model may detect that a person or a vehicle (car, truck, bus, motorcycle, tricycle) is *present* and show it as a detection labelled only by type (`person`, `truck`). Never identify who someone is, never recognise faces, never read or store number plates, never track an individual across frames, never estimate age, gender or ethnicity. Saved evidence frames have every `person` box blurred before they are written to disk; the live AI view (local screen only) is not blurred. Vehicle detections never claim speed, traffic volume, ownership or fault.
 10. Insurance view never shows a risk score or premium. Telecom view never claims signal/RF quality. Emergency view never declares an incident or dispatches. No claims of official integrations.
@@ -78,7 +78,7 @@ Every block except 0 (downloads) and A (throwaway spikes) is built test-first. E
 ## 3. Architecture
 
 ```
- Hotspot Wi-Fi (no internet needed)
+ Router Wi-Fi (WAN cable unplugged, no internet needed)
  Capture phone: https://<laptop-LAN-IP>:5173/capture/:token
    getUserMedia (rear, no audio) · watchPosition · RTCPeerConnection (sendonly)
         │ WebRTC media, peer-to-peer        │ HTTPS + WSS: pair, telemetry, signalling
@@ -89,13 +89,13 @@ Every block except 0 (downloads) and A (throwaway spikes) is built test-first. E
    Browser https://localhost:5173/command
      RTCPeerConnection (recvonly) → <video> → FrameSampler (1 fps, one in flight) → POST /api/vision/infer-frame
    FastAPI 127.0.0.1:8000 (uv, Python 3.12)
-     sessions · pairing · telemetry · signalling WS · relay WS · vision · observations · review · packs · ask · demo
+     sessions · pairing · telemetry · signalling WS · vision · observations · review · packs · ask · demo
      VisionAdapter → grounding-dino-tiny on MPS (HF cache, HF_HUB_OFFLINE=1)
      SQLite server/data/mappa.db · JPEGs server/data/evidence/
 ```
 
 - FastAPI binds to `127.0.0.1`; the phone reaches it only through the Vite proxy.
-- Video never passes through FastAPI (except the frame-relay fallback).
+- Video never passes through FastAPI.
 - Frame sampling uses backpressure with catch-up: one request in flight; the next frame is sent as soon as the previous result returns, but never sooner than 1000 ms after the previous send. Stale frames are never queued.
 
 ## 4. Tech choices
@@ -104,7 +104,7 @@ Every block except 0 (downloads) and A (throwaway spikes) is built test-first. E
 |---|---|
 | Frontend | Existing Vite 8 + React 19 + TS + Tailwind v4. Add `react-router-dom`, `maplibre-gl`, `pmtiles`, `@protomaps/basemaps`, `qrcode.react`, `zod`, `vitest`. |
 | HTTPS on LAN | `mkcert` cert for `localhost`, `127.0.0.1` and the current LAN IP, loaded by Vite `server.https`. Fallback `@vitejs/plugin-basic-ssl`. |
-| Video | Browser `RTCPeerConnection`, no media server, signalling over a FastAPI WebSocket, `iceServers: []` on the LAN. Fallback: JPEG frame relay over WebSocket. |
+| Video | Browser `RTCPeerConnection`, no media server, signalling over a FastAPI WebSocket, `iceServers: []` on the LAN. Fallback: the labelled prerecorded clip. |
 | Map | MapLibre + `pmtiles` protocol + local `public/maps/ilorin.pmtiles`, style from `@protomaps/basemaps`, local glyphs/sprites. Online option: OpenFreeMap `https://tiles.openfreemap.org/styles/liberty`. Never `tile.openstreetmap.org`. OSM attribution always visible. |
 | Backend | FastAPI + Uvicorn, Pydantic v2, stdlib `sqlite3`. |
 | Vision | `torch` (MPS), `transformers`, `Pillow`. Model `IDEA-Research/grounding-dino-tiny`; fallback `google/owlvit-base-patch32`. Not Ultralytics (AGPL). |
@@ -121,7 +121,7 @@ server/
   pyproject.toml
   app/
     main.py config.py db.py security.py schemas.py seed.py
-    routes/   sessions.py telemetry.py signalling.py relay.py vision.py
+    routes/   sessions.py telemetry.py signalling.py vision.py
               observations.py domain_packs.py ask.py demo.py evidence.py
     vision/   adapter.py grounding_dino.py owlvit.py unavailable.py
     domain/   packs/{government,insurance,telecom,emergency}.json  views.py
@@ -198,7 +198,6 @@ Errors: `{ "error": { "code", "message", "requestId" } }`. Request-ID middleware
 | `GET /api/capture-sessions/{id}` | reviewer | Status, last telemetry, transport |
 | `POST /api/capture-sessions/pair` | phone | `{ token?, code?, deviceLabel }` → `{ sessionId, phoneSecret }` |
 | `WS /api/signal/{id}?role=phone\|viewer` | phone (auth msg) / reviewer | WebRTC signalling |
-| `WS /api/relay/{id}/publish` · `WS /api/relay/{id}/view` | phone (auth msg) / reviewer | Frame-relay fallback |
 | `POST /api/capture-sessions/{id}/telemetry` | phone, header `X-Phone-Secret` | Store telemetry; 403 if ended |
 | `POST /api/capture-sessions/{id}/end` | reviewer | End, send `bye`, close sockets |
 | `POST /api/vision/infer-frame` | reviewer | multipart `frame`, `captureSessionId`, `frameTimestamp`, `domainPackId` → InferenceResult |
@@ -216,7 +215,7 @@ Errors: `{ "error": { "code", "message", "requestId" } }`. Request-ID middleware
 
 InferenceResult: `{ inferenceId, captureSessionId, frameTimestamp, model:{provider,name,version}, computeDevice, promptSetId, promptSetVersion, inferenceMs, status, detections:[{ detectionId, label, classKey, score, bbox:{x,y,width,height}, description?, limitations[] }], frameSummary? }`.
 
-**Reviewer guard:** reviewer routes allow only an original client of `127.0.0.1`/`::1`. Read the **right-most** `X-Forwarded-For` value (appended by the Vite proxy); if absent, the socket peer. Phone routes (pair, telemetry, phone side of signal/relay) are the only LAN-reachable routes and require the pairing token or `phoneSecret`. This is hackathon-grade, not real auth; say so in the README.
+**Reviewer guard:** reviewer routes allow only an original client of `127.0.0.1`/`::1`. Read the **right-most** `X-Forwarded-For` value (appended by the Vite proxy); if absent, the socket peer. Phone routes (pair, telemetry, phone side of signal) are the only LAN-reachable routes and require the pairing token or `phoneSecret`. This is hackathon-grade, not real auth; say so in the README.
 
 ---
 
@@ -227,7 +226,7 @@ App screens use the brand "UI cutout" pattern: mist ground, white `Card`s, one l
 - `LIVE`: navy pill, lime text, solid dot.
 - `CONNECTING` / `RECONNECTING`: white pill, navy text, dashed navy border.
 - `STREAM OFFLINE` / `AI VISION OFFLINE` / `INFERENCE ERROR` / `AI VISION NOT CONFIGURED`: navy pill, paper text.
-- `DEMO / SYNTHETIC`, `DEMO FALLBACK: FRAME RELAY`, `PRERECORDED DEMO CLIP`, `MANUAL LOCATION`, `RECORDED SESSION · NOT LIVE`: navy sticker-style tag with crosshatch.
+- `DEMO / SYNTHETIC`, `PRERECORDED DEMO CLIP`, `MANUAL LOCATION`, `RECORDED SESSION · NOT LIVE`: navy sticker-style tag with crosshatch.
 - Save success/failure banners and the End session button may use the founder design's `success`/`error` (and `-soft`) colours (founder decision, 18 Dec 2026, Block U). Nothing else uses them.
 - Detection boxes: 3 px lime stroke + 1 px navy outer stroke; label chip navy with lime text (`pothole · 0.42`).
 - Map: mist/line/slate basemap tones, lime observation pins only. Icons: 2 px navy line icons. No emoji.
@@ -272,7 +271,7 @@ CERT_DIR=certs
 | H | `blocks/H-rehearsal-recording.md` | no | 15–16.5 |
 | I | `blocks/I-showcase-submit.md` | yes | 16.5–18 |
 
-Cut order if behind: Ask free-text box (keep chips) → `/pair` code page (keep QR) → frame relay if WebRTC works (keep the clip) → observation detail page (keep the drawer) → lenses on the detail page → hosted showcase. **Never cut:** honest states, synthetic labels, review history, the four lenses in the drawer, the recording. If live video does not work by hour 13, jump to Block H and record using the prerecorded clip (labelled), then come back.
+Cut order if behind: Ask free-text box (keep chips) → `/pair` code page (keep QR) → (frame relay was dropped on 19 Dec 2026; the clip is the only video fallback) → observation detail page (keep the drawer) → lenses on the detail page → hosted showcase. **Never cut:** honest states, synthetic labels, review history, the four lenses in the drawer, the recording. If live video does not work by hour 13, jump to Block H and record using the prerecorded clip (labelled), then come back.
 
 ## 11. Not in this build
 
