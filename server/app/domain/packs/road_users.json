@@ -1,0 +1,62 @@
+{
+  "id": "road_users",
+  "version": "1.0.0",
+  "prompts": [
+    {
+      "phrase": "person",
+      "classKey": "person_present",
+      "label": "person",
+      "matchTerms": [
+        "person",
+        "people",
+        "man",
+        "woman",
+        "pedestrian"
+      ]
+    },
+    {
+      "phrase": "car",
+      "classKey": "vehicle_car",
+      "label": "car",
+      "matchTerms": [
+        "car"
+      ]
+    },
+    {
+      "phrase": "truck",
+      "classKey": "vehicle_truck",
+      "label": "truck",
+      "matchTerms": [
+        "truck",
+        "lorry"
+      ]
+    },
+    {
+      "phrase": "bus",
+      "classKey": "vehicle_bus",
+      "label": "bus",
+      "matchTerms": [
+        "bus",
+        "minibus"
+      ]
+    },
+    {
+      "phrase": "motorcycle",
+      "classKey": "vehicle_motorcycle",
+      "label": "motorcycle",
+      "matchTerms": [
+        "motorcycle",
+        "motorbike"
+      ]
+    },
+    {
+      "phrase": "tricycle",
+      "classKey": "vehicle_tricycle",
+      "label": "tricycle (keke)",
+      "matchTerms": [
+        "tricycle",
+        "rickshaw"
+      ]
+    }
+  ]
+}

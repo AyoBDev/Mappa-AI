@@ -1,0 +1,95 @@
+{
+  "id": "telecom",
+  "name": "Telecom / Field assets",
+  "version": "1.3.0",
+  "prompts": [
+    {
+      "phrase": "utility pole",
+      "classKey": "utility_pole_candidate",
+      "label": "utility pole candidate",
+      "matchTerms": [
+        "pole"
+      ]
+    },
+    {
+      "phrase": "telecommunications cabinet",
+      "classKey": "utility_cabinet_candidate",
+      "label": "utility cabinet candidate",
+      "matchTerms": [
+        "cabinet"
+      ]
+    },
+    {
+      "phrase": "antenna",
+      "classKey": "antenna_candidate",
+      "label": "antenna candidate",
+      "matchTerms": [
+        "antenna"
+      ]
+    },
+    {
+      "phrase": "overhead cable",
+      "classKey": "overhead_cable_candidate",
+      "label": "overhead cable candidate",
+      "matchTerms": [
+        "cable"
+      ]
+    },
+    {
+      "phrase": "street light",
+      "classKey": "streetlight_candidate",
+      "label": "streetlight candidate",
+      "matchTerms": [
+        "street light",
+        "streetlight",
+        "lamp"
+      ]
+    },
+    {
+      "phrase": "road excavation",
+      "classKey": "road_excavation_candidate",
+      "label": "possible road excavation",
+      "matchTerms": [
+        "excavation",
+        "trench"
+      ]
+    }
+  ],
+  "relevance": {
+    "utility_pole_candidate": "Possible visual input to a field-asset survey. Says nothing about network performance.",
+    "utility_cabinet_candidate": "Possible visual input to a cabinet location check. Says nothing about network performance.",
+    "default": "May be useful as a visual field-asset candidate for a site survey.",
+    "person_present": "Context only: access or obstruction near equipment.",
+    "vehicle_car": "Context only: access or obstruction near equipment.",
+    "vehicle_truck": "Context only: access or obstruction near equipment.",
+    "vehicle_bus": "Context only: access or obstruction near equipment.",
+    "vehicle_motorcycle": "Context only: access or obstruction near equipment.",
+    "vehicle_tricycle": "Context only: access or obstruction near equipment.",
+    "road_excavation_candidate": "Road works near a cable route are a known cause of fibre cuts. This is a visual record of possible road works at this time and place. It does not show where any cable runs or whether one has been damaged."
+  },
+  "workflowItem": "Field asset visual candidate",
+  "workflowActions": [
+    "Add to site survey list",
+    "Request field check",
+    "Check the cable route with the operator before any digging near this spot"
+  ],
+  "requiredInputs": [
+    "RF or network telemetry from the operator or a measurement device",
+    "Asset register match",
+    "Field engineer inspection"
+  ],
+  "canConclude": [
+    "A visual candidate was seen at this time and place"
+  ],
+  "cannotConclude": [
+    "Signal strength",
+    "Coverage",
+    "Latency",
+    "Dropped calls",
+    "Anything about network use by people present",
+    "Identity of any person or vehicle",
+    "Number plates",
+    "Where any cable runs",
+    "Whether any cable has been cut"
+  ]
+}

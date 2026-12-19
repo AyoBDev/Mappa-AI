@@ -21,6 +21,8 @@ const button = cva(
         accent: "bg-lime text-navy",
         secondary: "bg-white text-navy border-2 border-line",
         ghost: "bg-transparent text-navy hover:bg-navy/10",
+        // End session only (founder design): the one button that uses the error colours.
+        danger: "bg-error-soft text-error hover:bg-error hover:text-white",
       },
       size: {
         sm: "h-9 px-4 type-caption font-semibold",

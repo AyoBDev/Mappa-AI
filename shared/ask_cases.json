@@ -1,0 +1,138 @@
+[
+  {
+    "question": "What has been observed so far?",
+    "expectedIntent": "session_summary",
+    "mustContain": [
+      "observation"
+    ]
+  },
+  {
+    "question": "Give me a summary of this session",
+    "expectedIntent": "session_summary",
+    "mustContain": [
+      "observation"
+    ]
+  },
+  {
+    "question": "Which observations still need review?",
+    "expectedIntent": "needs_review",
+    "mustContain": [
+      "need review"
+    ]
+  },
+  {
+    "question": "Show pending items",
+    "expectedIntent": "needs_review",
+    "mustContain": [
+      "need review"
+    ]
+  },
+  {
+    "question": "Anything unreviewed?",
+    "expectedIntent": "needs_review",
+    "mustContain": [
+      "need review"
+    ]
+  },
+  {
+    "question": "What road problems did we see?",
+    "expectedIntent": "by_category",
+    "mustContain": [
+      "by category"
+    ]
+  },
+  {
+    "question": "Group the findings by category",
+    "expectedIntent": "by_category",
+    "mustContain": [
+      "by category"
+    ]
+  },
+  {
+    "question": "Is there any standing water or drainage?",
+    "expectedIntent": "by_category",
+    "mustContain": [
+      "by category"
+    ]
+  },
+  {
+    "question": "What would an insurer need?",
+    "expectedIntent": "insurer_needs",
+    "mustContain": [
+      "property records",
+      "premium"
+    ]
+  },
+  {
+    "question": "Is this useful for insurance of the property?",
+    "expectedIntent": "insurer_needs",
+    "mustContain": [
+      "licensed hazard data",
+      "underwriting"
+    ]
+  },
+  {
+    "question": "Is the signal good here?",
+    "expectedIntent": "signal_quality",
+    "mustContain": [
+      "No.",
+      "signal strength",
+      "RF"
+    ]
+  },
+  {
+    "question": "What is the network coverage?",
+    "expectedIntent": "signal_quality",
+    "mustContain": [
+      "No.",
+      "coverage"
+    ]
+  },
+  {
+    "question": "Is the network signal okay for the insurance team?",
+    "expectedIntent": "signal_quality",
+    "mustContain": [
+      "No."
+    ]
+  },
+  {
+    "question": "Tell me a joke",
+    "expectedIntent": "unknown",
+    "mustContain": [
+      "What has been observed",
+      "need review",
+      "signal"
+    ]
+  },
+  {
+    "question": "Is the surface smooth?",
+    "expectedIntent": "unknown",
+    "mustContain": [
+      "I can answer"
+    ]
+  },
+  {
+    "question": "Were any people or vehicles detected?",
+    "expectedIntent": "by_category",
+    "mustContain": [
+      "people and vehicles",
+      "detected as present"
+    ]
+  },
+  {
+    "question": "Are there trucks or cars on the road?",
+    "expectedIntent": "by_category",
+    "mustContain": [
+      "people and vehicles",
+      "detected as present"
+    ]
+  },
+  {
+    "question": "Show pedestrians and traffic",
+    "expectedIntent": "by_category",
+    "mustContain": [
+      "detected as present",
+      "does not count people"
+    ]
+  }
+]

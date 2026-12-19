@@ -1,0 +1,92 @@
+{
+  "id": "government",
+  "name": "Government / Infrastructure",
+  "version": "1.2.0",
+  "prompts": [
+    {
+      "phrase": "pothole",
+      "classKey": "road_surface_damage_candidate",
+      "label": "possible pothole",
+      "matchTerms": [
+        "pothole"
+      ]
+    },
+    {
+      "phrase": "cracked road",
+      "classKey": "road_surface_damage_candidate",
+      "label": "possible road crack",
+      "matchTerms": [
+        "crack"
+      ]
+    },
+    {
+      "phrase": "standing water",
+      "classKey": "standing_water_candidate",
+      "label": "possible standing water",
+      "matchTerms": [
+        "standing",
+        "puddle"
+      ]
+    },
+    {
+      "phrase": "drainage channel",
+      "classKey": "drainage_candidate",
+      "label": "drainage channel candidate",
+      "matchTerms": [
+        "drain"
+      ]
+    },
+    {
+      "phrase": "street light",
+      "classKey": "streetlight_candidate",
+      "label": "streetlight candidate",
+      "matchTerms": [
+        "street light",
+        "streetlight",
+        "lamp"
+      ]
+    },
+    {
+      "phrase": "traffic sign",
+      "classKey": "traffic_sign_candidate",
+      "label": "traffic sign candidate",
+      "matchTerms": [
+        "sign"
+      ]
+    }
+  ],
+  "relevance": {
+    "road_surface_damage_candidate": "Possible input to a road inspection queue.",
+    "drainage_candidate": "Possible input to a drainage maintenance inspection list.",
+    "standing_water_candidate": "Possible input to a drainage or road inspection follow-up.",
+    "streetlight_candidate": "May be useful for a streetlight asset inventory check.",
+    "default": "May be useful as a public-asset inventory or inspection candidate.",
+    "person_present": "Traffic and pedestrian context near the asset.",
+    "vehicle_car": "Traffic and pedestrian context near the asset.",
+    "vehicle_truck": "Traffic and pedestrian context near the asset.",
+    "vehicle_bus": "Traffic and pedestrian context near the asset.",
+    "vehicle_motorcycle": "Traffic and pedestrian context near the asset.",
+    "vehicle_tricycle": "Traffic and pedestrian context near the asset."
+  },
+  "workflowItem": "Infrastructure inspection candidate",
+  "workflowActions": [
+    "Add to inspection queue",
+    "Request site visit"
+  ],
+  "requiredInputs": [
+    "Engineering inspection",
+    "Asset register match",
+    "Repeat observation over time"
+  ],
+  "canConclude": [
+    "A visual candidate was seen at this time and place"
+  ],
+  "cannotConclude": [
+    "Severity or engineering condition",
+    "Whether repair is needed or done",
+    "Traffic volume from a single frame",
+    "Vehicle ownership",
+    "Identity of any person or vehicle",
+    "Number plates"
+  ]
+}

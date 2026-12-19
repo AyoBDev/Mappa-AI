@@ -1,0 +1,93 @@
+{
+  "id": "insurance",
+  "name": "Insurance / Property",
+  "version": "1.2.0",
+  "prompts": [
+    {
+      "phrase": "building",
+      "classKey": "building_candidate",
+      "label": "building candidate",
+      "matchTerms": [
+        "building"
+      ]
+    },
+    {
+      "phrase": "building entrance",
+      "classKey": "building_entrance_candidate",
+      "label": "building entrance candidate",
+      "matchTerms": [
+        "entrance"
+      ]
+    },
+    {
+      "phrase": "fence",
+      "classKey": "fence_candidate",
+      "label": "fence candidate",
+      "matchTerms": [
+        "fence"
+      ]
+    },
+    {
+      "phrase": "roof",
+      "classKey": "roof_candidate",
+      "label": "roof candidate",
+      "matchTerms": [
+        "roof"
+      ]
+    },
+    {
+      "phrase": "standing water",
+      "classKey": "standing_water_candidate",
+      "label": "possible standing water",
+      "matchTerms": [
+        "standing",
+        "puddle"
+      ]
+    },
+    {
+      "phrase": "damaged wall",
+      "classKey": "damaged_wall_candidate",
+      "label": "possible damaged wall",
+      "matchTerms": [
+        "damaged wall",
+        "cracked wall",
+        "broken wall"
+      ]
+    }
+  ],
+  "relevance": {
+    "standing_water_candidate": "Visual context near a property that a surveyor may want to check. Not a flood assessment.",
+    "damaged_wall_candidate": "Possible visual input to a property inspection note. Not a damage assessment.",
+    "default": "May be useful as visual context for a property file, once checked by a person.",
+    "person_present": "Vehicles or people present at the location at capture time.",
+    "vehicle_car": "Vehicles or people present at the location at capture time.",
+    "vehicle_truck": "Vehicles or people present at the location at capture time.",
+    "vehicle_bus": "Vehicles or people present at the location at capture time.",
+    "vehicle_motorcycle": "Vehicles or people present at the location at capture time.",
+    "vehicle_tricycle": "Vehicles or people present at the location at capture time."
+  },
+  "workflowItem": "Property visual context candidate",
+  "workflowActions": [
+    "Attach to property file for review",
+    "Request surveyor check"
+  ],
+  "requiredInputs": [
+    "Property records",
+    "Licensed hazard data",
+    "Policy and portfolio data",
+    "Surveyor or adjuster inspection"
+  ],
+  "canConclude": [
+    "A visual candidate was seen near this place at this time"
+  ],
+  "cannotConclude": [
+    "Flood probability or flood risk",
+    "Premium or price",
+    "Insured value or loss amount",
+    "Underwriting decision or claim outcome",
+    "Vehicle damage or liability",
+    "Who was involved",
+    "Identity of any person or vehicle",
+    "Number plates"
+  ]
+}

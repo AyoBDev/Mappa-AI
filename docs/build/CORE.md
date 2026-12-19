@@ -68,7 +68,8 @@ Every block except 0 (downloads) and A (throwaway spikes) is built test-first. E
 6. Seed data is marked `DEMO / SYNTHETIC` everywhere (list, map marker, detail). Seed coordinates are labelled synthetic.
 7. Manual location is labelled `MANUAL LOCATION`. Never fabricate GPS.
 8. Fallback video is labelled `DEMO FALLBACK: FRAME RELAY` or `PRERECORDED DEMO CLIP` for as long as it is on screen.
-9. No audio. No face, plate or person identification. No raw video storage: only frames the operator saves.
+9. No audio. No raw video storage: only frames the operator saves.
+   **People and vehicles (founder decision, 18 Dec 2026):** the model may detect that a person or a vehicle (car, truck, bus, motorcycle, tricycle) is *present* and show it as a detection labelled only by type (`person`, `truck`). Never identify who someone is, never recognise faces, never read or store number plates, never track an individual across frames, never estimate age, gender or ethnicity. Saved evidence frames have every `person` box blurred before they are written to disk; the live AI view (local screen only) is not blurred. Vehicle detections never claim speed, traffic volume, ownership or fault.
 10. Insurance view never shows a risk score or premium. Telecom view never claims signal/RF quality. Emergency view never declares an incident or dispatches. No claims of official integrations.
 11. The hosted showcase shows a permanent `RECORDED SESSION · <date> · NOT LIVE` banner, contains only real exported model outputs plus labelled synthetic seed, and never shows `LIVE`.
 
@@ -95,7 +96,7 @@ Every block except 0 (downloads) and A (throwaway spikes) is built test-first. E
 
 - FastAPI binds to `127.0.0.1`; the phone reaches it only through the Vite proxy.
 - Video never passes through FastAPI (except the frame-relay fallback).
-- Frame sampling uses backpressure: if the previous inference has not returned, skip the tick. That is the "drop stale frames" rule.
+- Frame sampling uses backpressure with catch-up: one request in flight; the next frame is sent as soon as the previous result returns, but never sooner than 1000 ms after the previous send. Stale frames are never queued.
 
 ## 4. Tech choices
 
@@ -225,6 +226,7 @@ App screens use the brand "UI cutout" pattern: mist ground, white `Card`s, one l
 - `CONNECTING` / `RECONNECTING`: white pill, navy text, dashed navy border.
 - `STREAM OFFLINE` / `AI VISION OFFLINE` / `INFERENCE ERROR` / `AI VISION NOT CONFIGURED`: navy pill, paper text.
 - `DEMO / SYNTHETIC`, `DEMO FALLBACK: FRAME RELAY`, `PRERECORDED DEMO CLIP`, `MANUAL LOCATION`, `RECORDED SESSION · NOT LIVE`: navy sticker-style tag with crosshatch.
+- Save success/failure banners and the End session button may use the founder design's `success`/`error` (and `-soft`) colours (founder decision, 18 Dec 2026, Block U). Nothing else uses them.
 - Detection boxes: 3 px lime stroke + 1 px navy outer stroke; label chip navy with lime text (`pothole · 0.42`).
 - Map: mist/line/slate basemap tones, lime observation pins only. Icons: 2 px navy line icons. No emoji.
 
@@ -261,8 +263,10 @@ CERT_DIR=certs
 | C | `blocks/C-command-ui.md` | no | 4–6 |
 | D | `blocks/D-pairing-video.md` | no | 6–9.5 |
 | E | `blocks/E-live-ai.md` | no | 9.5–12 |
-| F | `blocks/F-capture.md` | no | 12–13.5 |
+| E2 | `blocks/E2-fixes-road-users.md` | no | 12–13 |
+| F | `blocks/F-capture.md` | no | 13–14.5 |
 | G | `blocks/G-fallbacks-polish.md` | no | 13.5–15 |
+| U | `blocks/U-ui-live-capture.md` | no | founder-added UI pass from `docs/design/live-capture.html` |
 | H | `blocks/H-rehearsal-recording.md` | no | 15–16.5 |
 | I | `blocks/I-showcase-submit.md` | yes | 16.5–18 |
 
@@ -270,4 +274,4 @@ Cut order if behind: Ask free-text box (keep chips) → `/pair` code page (keep 
 
 ## 11. Not in this build
 
-Native apps; LiveKit or any media server; tunnels; PostGIS/Supabase; devices/assets/assertions/domain_assessments tables; SAM 2; tracking; multi-phone; route playback; GeoJSON exports; LLM Ask Mappa; real auth; hosting the live backend or model; continuous recording; person/face/plate identification; risk scores, RF metrics, incident declarations.
+Native apps; LiveKit or any media server; tunnels; PostGIS/Supabase; devices/assets/assertions/domain_assessments tables; SAM 2; tracking; multi-phone; route playback; GeoJSON exports; LLM Ask Mappa; real auth; hosting the live backend or model; continuous recording; face recognition, identifying people, plate reading, tracking individuals; risk scores, RF metrics, incident declarations.

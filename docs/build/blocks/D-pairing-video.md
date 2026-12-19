@@ -71,6 +71,10 @@ vitest:
 9. `Capture.test.tsx`: when `isSecureContext` is false, shows the "not secure" message and no camera UI; camera permission denied shows instructions; GPS unavailable does not block the stream state.
 10. `ConnectPhoneCard.test.tsx`: shows QR, code, URL and countdown; switches to the video panel when the session becomes `paired`.
 
+### Added during the build (each written before its code)
+pytest: `test_dev_script.py` (dev.sh: no IP, cert kept, cert regenerated for a new IP, URLs printed, `--check` starts nothing); `test_signalling.py` also covers `ready`, `peer-left`, proxied-client rejection (right-most `X-Forwarded-For`), unknown role, and an ended session refusing a phone.
+vitest: `sessionApi.test.ts`, `webrtcViewerSource.test.ts`, `streamPill.test.ts`, `wakeLock.test.ts`, `describeDevice.test.ts`, `deviceState.test.ts`, `DeviceCard.test.tsx`, `Pair.test.tsx`, `accuracyRing.test.ts`, plus new cases in `Capture.test.tsx`, `ConnectPhoneCard.test.tsx`, `Command.test.tsx`, `MappaMap.test.tsx`, `StatusPill.test.tsx` and `App.test.tsx`.
+
 ## Exit checks
 - [ ] All tests above written first and passing (`uv run pytest`, `npm test`; tails only).
 - [ ] Manual with founder, internet off: phone scans the QR on the hotspot, video appears on the laptop, `LIVE` shown; locking the phone screen turns it to reconnecting/offline within a few seconds; Stop session ends it on both sides.

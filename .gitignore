@@ -12,3 +12,10 @@ __pycache__/
 .pytest_cache/
 server/data/
 .claude/.cc-writes
+certs/
+tools/
+public/maps/*.pmtiles
+
+# Local test photos stay on this machine; only the README is tracked
+public/demo/photos/*
+!public/demo/photos/README.md

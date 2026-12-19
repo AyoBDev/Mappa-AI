@@ -1,0 +1,147 @@
+<!DOCTYPE html><html lang="en"><head>
+  <!--
+    Founder's design reference for the Domain Packs & Class Rules screen (supplied 18 Dec 2026).
+    REFERENCE ONLY: never served. Tailwind config and the shared header are identical to
+    docs/design/live-capture.html and are left out here. Sample values (pack_gov_v2,
+    12 classes, per-class Min Conf, Severity / Priority P1 / Urgent, SLA, dispatch codes,
+    dispatch_triage / sla_summary / corridor_cluster intents) are placeholders, and several
+    would break CORE §2 honesty rules. How to build it: docs/build/blocks/U-ui-live-capture.md, U5.
+  -->
+  <meta charset="UTF-8">
+  <title>Domain Packs &amp; Class Rules — Mappa AI</title>
+</head>
+<body class="bg-mist text-navy font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col max-w-[1440px] mx-auto px-space-6 py-space-4 gap-space-6">
+
+    <!-- Shared header: as live-capture.html, with "Domain Lenses & Ask AI" as aria-current. -->
+
+    <main class="flex flex-col gap-space-6 flex-1">
+
+      <!-- Page title & pack selector row (GET /api/domain-packs) -->
+      <section class="flex flex-col gap-space-4">
+        <div class="flex flex-wrap items-end justify-between gap-space-4">
+          <div>
+            <div class="font-mono text-mono text-slate">GET /api/domain-packs · GET /api/domain-packs/{id}</div>
+            <h1 class="font-headline text-headline-lg text-navy mt-space-1">Domain Packs &amp; Class Rules</h1>
+          </div>
+          <a href="../domain-lenses/DomainLensesAndAskAI.html" class="shrink-0 inline-flex items-center gap-space-2 rounded-pill bg-white border border-line text-navy px-space-4 py-space-2 font-label text-label-lg hover:border-navy">
+            <span class="material-symbols-outlined text-base" aria-hidden="true">arrow_back</span>
+            <span>Back to Domain Lenses</span>
+          </a>
+        </div>
+
+        <!-- 4 pack cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-space-4 items-stretch">
+          <button type="button" class="text-left rounded-card bg-lime text-on-lime border border-navy p-space-6 flex flex-col justify-between gap-space-3">
+            <div class="flex items-center justify-between">
+              <span class="rounded-pill bg-navy text-lime px-space-3 py-space-1 font-label text-label-sm">Active Pack</span>
+              <span class="material-symbols-outlined text-on-lime text-xl" aria-hidden="true">account_balance</span>
+            </div>
+            <div>
+              <div class="font-title text-card-title text-on-lime">Government</div>
+              <div class="font-mono text-mono text-on-lime tabular-nums">pack_gov_v2 · 12 classes</div>
+            </div>
+          </button>
+          <button type="button" class="text-left rounded-card bg-white text-navy border border-line p-space-6 flex flex-col justify-between gap-space-3 hover:border-navy">
+            <div class="flex items-center justify-between">
+              <span class="rounded-pill bg-mist text-slate px-space-3 py-space-1 font-label text-label-sm">Ready</span>
+              <span class="material-symbols-outlined text-navy text-xl" aria-hidden="true">verified_user</span>
+            </div>
+            <div>
+              <div class="font-title text-card-title text-navy">Insurance</div>
+              <div class="font-mono text-mono text-slate tabular-nums">pack_ins_v2 · 9 classes</div>
+            </div>
+          </button>
+          <button type="button" class="text-left rounded-card bg-white text-navy border border-line p-space-6 flex flex-col justify-between gap-space-3 hover:border-navy">
+            <div class="flex items-center justify-between">
+              <span class="rounded-pill bg-mist text-slate px-space-3 py-space-1 font-label text-label-sm">Ready</span>
+              <span class="material-symbols-outlined text-navy text-xl" aria-hidden="true">cell_tower</span>
+            </div>
+            <div>
+              <div class="font-title text-card-title text-navy">Telecom</div>
+              <div class="font-mono text-mono text-slate tabular-nums">pack_tel_v2 · 8 classes</div>
+            </div>
+          </button>
+          <button type="button" class="text-left rounded-card bg-white text-navy border border-line p-space-6 flex flex-col justify-between gap-space-3 hover:border-navy">
+            <div class="flex items-center justify-between">
+              <span class="rounded-pill bg-mist text-slate px-space-3 py-space-1 font-label text-label-sm">Ready</span>
+              <span class="material-symbols-outlined text-error text-xl" aria-hidden="true">emergency</span>
+            </div>
+            <div>
+              <div class="font-title text-card-title text-navy">Emergency</div>
+              <div class="font-mono text-mono text-slate tabular-nums">pack_emg_v2 · 10 classes</div>
+            </div>
+          </button>
+        </div>
+      </section>
+
+      <!-- Pack detail: class rules table (8 cols) + grounding rules (4 cols) -->
+      <section class="grid grid-cols-1 lg:grid-cols-12 gap-space-6 items-start">
+        <article class="lg:col-span-8 bg-white rounded-card border border-line p-space-6 flex flex-col gap-space-4">
+          <header class="flex flex-wrap items-center justify-between gap-space-3">
+            <div>
+              <h2 class="font-title text-card-title text-navy">Government — Detection Class Rules</h2>
+              <p class="font-caption text-caption text-slate">Public works dispatch &amp; municipal SLA rules</p>
+            </div>
+            <span class="shrink-0 rounded-pill bg-mist border border-line px-space-3 py-space-1 font-mono text-mono text-navy">pack_gov_v2</span>
+          </header>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-line font-label text-label-sm text-slate">
+                  <th class="py-space-3 pr-space-4">Class Key</th>
+                  <th class="py-space-3 pr-space-4">Min Conf</th>
+                  <th class="py-space-3 pr-space-4">Severity</th>
+                  <th class="py-space-3">Domain Lens Output</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-line font-body text-body-md text-navy">
+                <tr>
+                  <td class="py-space-3 pr-space-4 font-mono text-mono">road_pothole</td>
+                  <td class="py-space-3 pr-space-4 font-mono text-mono tabular-nums">0.75</td>
+                  <td class="py-space-3 pr-space-4"><span class="rounded-pill bg-lime text-on-lime px-space-3 py-space-1 font-label text-label-sm">Priority P1</span></td>
+                  <td class="py-space-3 text-slate">48-hr cold-patch dispatch · Code PW-RD-04</td>
+                </tr>
+                <tr>
+                  <td class="py-space-3 pr-space-4 font-mono text-mono">blocked_storm_drain</td>
+                  <td class="py-space-3 pr-space-4 font-mono text-mono tabular-nums">0.70</td>
+                  <td class="py-space-3 pr-space-4"><span class="rounded-pill bg-warning-soft text-warning px-space-3 py-space-1 font-label text-label-sm">Priority P2</span></td>
+                  <td class="py-space-3 text-slate">Hydro-jetting crew queue · Flood mitigation</td>
+                </tr>
+                <tr>
+                  <td class="py-space-3 pr-space-4 font-mono text-mono">utility_pole_tilt</td>
+                  <td class="py-space-3 pr-space-4 font-mono text-mono tabular-nums">0.80</td>
+                  <td class="py-space-3 pr-space-4"><span class="rounded-pill bg-error-soft text-error px-space-3 py-space-1 font-label text-label-sm">Urgent</span></td>
+                  <td class="py-space-3 text-slate">Joint municipal &amp; utility structural inspection</td>
+                </tr>
+                <tr>
+                  <td class="py-space-3 pr-space-4 font-mono text-mono">surface_subsidence</td>
+                  <td class="py-space-3 pr-space-4 font-mono text-mono tabular-nums">0.78</td>
+                  <td class="py-space-3 pr-space-4"><span class="rounded-pill bg-warning-soft text-warning px-space-3 py-space-1 font-label text-label-sm">Priority P2</span></td>
+                  <td class="py-space-3 text-slate">Geotechnical core check &amp; lane cone barrier</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </article>
+
+        <aside class="lg:col-span-4 bg-white rounded-card border border-line p-space-6 flex flex-col gap-space-4">
+          <h2 class="font-title text-card-title text-navy">Ask AI Grounding Rules</h2>
+          <p class="font-body text-body-md text-slate">When <span class="font-mono text-mono text-navy">POST /api/ask</span> runs with this pack, answers must cite verified observation IDs and declare measurement limits.</p>
+          <div class="flex flex-col gap-space-2">
+            <span class="font-label text-label-sm text-slate">Supported Intents</span>
+            <div class="flex flex-wrap gap-space-2">
+              <span class="rounded-pill bg-mist border border-line px-space-3 py-space-1 font-mono text-mono text-navy">dispatch_triage</span>
+              <span class="rounded-pill bg-mist border border-line px-space-3 py-space-1 font-mono text-mono text-navy">sla_summary</span>
+              <span class="rounded-pill bg-mist border border-line px-space-3 py-space-1 font-mono text-mono text-navy">corridor_cluster</span>
+            </div>
+          </div>
+          <div class="rounded-sm bg-mist border border-line p-space-4 flex flex-col gap-space-2">
+            <span class="font-label text-label-sm text-navy">Mandatory Limitations Disclosure</span>
+            <p class="font-caption text-caption text-slate">Subsurface pipe depth, internal cable tension, and load-bearing soil density cannot be inferred from single-frame RGB detections.</p>
+          </div>
+        </aside>
+      </section>
+    </main>
+  </div>
+</body></html>
